@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - استكشاف</title>
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo" data-i18n="explore_title">استكشاف</div>
+  </header>
+
+  <div class="search-box">
+    <input type="text" class="search-input" id="searchInput" data-i18n="search" placeholder="🔍 ابحث عن فيديوهات، قنوات، مستخدمين..." oninput="handleSearch(this.value)">
+  </div>
+
+  <div class="categories" id="categories">
+    <div class="category-tag active" data-cat="all" data-i18n="explore_all">الكل</div>
+    <div class="category-tag" data-cat="tech" data-i18n="explore_tech">تقنية</div>
+    <div class="category-tag" data-cat="music" data-i18n="explore_music">موسيقى</div>
+    <div class="category-tag" data-cat="entertainment" data-i18n="explore_entertainment">ترفيه</div>
+    <div class="category-tag" data-cat="education" data-i18n="explore_education">تعليم</div>
+    <div class="category-tag" data-cat="sports" data-i18n="explore_sports">رياضة</div>
+  </div>
+
+  <div id="searchResults" style="display: none;"></div>
+
+  <div id="exploreContent">
+    <section class="explore-section">
+      <h2 class="section-title" data-i18n="explore_top_videos">أبرز الفيديوهات</h2>
+      <div class="video-grid" id="topVideos"></div>
+    </section>
+
+    <section class="explore-section">
+      <h2 class="section-title" data-i18n="explore_featured_channels">قنوات مميزة</h2>
+      <div class="channels-list" id="featuredChannels"></div>
+    </section>
+
+    <section class="explore-section">
+      <h2 class="section-title" data-i18n="explore_suggested_users">مقترحون</h2>
+      <div class="channels-list" id="suggestedUsers"></div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+    renderBottomNav('explore');
+
+    let currentCategory = 'all';
+    let searchTimeout = null;
+
+    async function loadContent() {
+      loadVideos();
+      loadChannels();
+      loadUsers();
+    }
+
+    async function loadVideos() {
+      const grid = document.getElementById('topVideos');
+      showSkeleton(grid, 'grid', 4);
+
+      const videos = await api('/videos?limit=4');
+
+      const demoVideos = videos?.length ? videos : [
+        { id: 1, title: 'أفضل 10 تطبيقات', thumbnail: '📱', views: 15420 },
+        { id: 2, title: 'شرح الذكاء الاصطناعي', thumbnail: '🤖', views: 28300 },
+        { id: 3, title: 'تعلم البرمجة', thumbnail: '💻', views: 45000 },
+        { id: 4, title: 'أساسيات التصميم', thumbnail: '🎨', views: 12800 }
+      ];
+
+      grid.innerHTML = demoVideos.slice(0, 4).map(v => `
+        <div class="video-grid-item" onclick="viewVideo(${v.id})">
+          <div class="video-grid-thumb">
+            ${v.thumbnail?.startsWith('/') ? `<img src="${v.thumbnail}" alt="" loading="lazy">` : v.thumbnail || '🎬'}
+          </div>
+          <div class="video-grid-info">
+            <div class="video-grid-title">${v.title}</div>
+            <div class="video-grid-meta">${formatNumber(v.views)} مشاهدة</div>
+          </div>
+        </div>
+      `).join('');
+
+      initLazyLoading();
+    }
+
+    async function loadChannels() {
+      const channels = await api('/channels');
+
+      const demoChannels = channels?.length ? channels : [
+        { id: 1, name: 'قناة التقنية', avatar_emoji: '💻', followers_count: 125000 },
+        { id: 2, name: 'قناة الرياضة', avatar_emoji: '⚽', followers_count: 89000 },
+        { id: 3, name: 'قناة الطبخ', avatar_emoji: '🍳', followers_count: 67000 }
+      ];
+
+      const container = document.getElementById('featuredChannels');
+      container.innerHTML = demoChannels.map(c => `
+        <div class="channel-item" data-channel-id="${c.id}" onclick="viewChannel(${c.id})">
+          <div class="channel-avatar">${c.avatar_emoji}</div>
+          <div class="channel-info">
+            <div class="channel-name">${escapeHtml(c.name)}</div>
+            <div class="channel-followers">${formatNumber(c.followers_count)} متابع</div>
+          </div>
+          <button class="follow-btn ${c.is_member ? 'following' : ''}" data-channel-id="${c.id}" onclick="event.stopPropagation(); toggleChannelFollowBtn(this)">
+            ${c.is_member ? 'متابَع' : 'متابعة'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function loadUsers() {
+      const users = await api('/users/search?q=');
+
+      const demoUsers = users?.length ? users.slice(0, 5) : [
+        { id: 1, display_name: 'أحمد محمد', username: 'ahmad', avatar_emoji: '👨' },
+        { id: 2, display_name: 'سارة علي', username: 'sara', avatar_emoji: '👩' },
+        { id: 3, display_name: 'عمر خالد', username: 'omar', avatar_emoji: '🧔' }
+      ];
+
+      const container = document.getElementById('suggestedUsers');
+      container.innerHTML = demoUsers.map(u => `
+        <div class="channel-item" data-user-id="${u.id}" onclick="viewProfile(${u.id})">
+          <div class="channel-avatar">${u.avatar_emoji}</div>
+          <div class="channel-info">
+            <div class="channel-name">${escapeHtml(u.display_name)}</div>
+            <div class="channel-followers">@${escapeHtml(u.username)}</div>
+          </div>
+          <button class="follow-btn" data-user-id="${u.id}" onclick="event.stopPropagation(); toggleFollowBtn(this)">متابعة</button>
+        </div>
+      `).join('');
+    }
+
+    function handleSearch(query) {
+      clearTimeout(searchTimeout);
+
+      if (query.length < 2) {
+        document.getElementById('searchResults').style.display = 'none';
+        document.getElementById('exploreContent').style.display = 'block';
+        return;
+      }
+
+      searchTimeout = setTimeout(() => performSearch(query), 300);
+    }
+
+    async function performSearch(query) {
+      const results = document.getElementById('searchResults');
+      const content = document.getElementById('exploreContent');
+
+      results.style.display = 'block';
+      content.style.display = 'none';
+
+      showSkeleton(results, 'list', 3);
+
+      const users = await api(`/users/search?q=${encodeURIComponent(query)}`);
+
+      if (!users?.length) {
+        results.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3 class="empty-title">لا توجد نتائج</h3>
+            <p class="empty-text">جرب كلمات بحث مختلفة</p>
+          </div>
+        `;
+        return;
+      }
+
+      results.innerHTML = `
+        <section class="explore-section">
+          <h2 class="section-title">نتائج البحث</h2>
+          <div class="channels-list">
+            ${users.map(u => `
+              <div class="channel-item" data-user-id="${u.id}" onclick="viewProfile(${u.id})">
+                <div class="channel-avatar">${u.avatar_emoji}</div>
+                <div class="channel-info">
+                  <div class="channel-name">${escapeHtml(u.display_name)}</div>
+                  <div class="channel-followers">@${escapeHtml(u.username)}</div>
+                </div>
+                <button class="follow-btn" data-user-id="${u.id}" onclick="event.stopPropagation(); toggleFollowBtn(this)">متابعة</button>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function toggleFollowBtn(btn) {
+      const userId = parseInt(btn.dataset.userId);
+      toggleFollow(btn, userId);
+    }
+
+    async function toggleFollow(btn, userId) {
+      const result = await api(`/users/${userId}/follow`, { method: 'POST' });
+
+      if (result?.following) {
+        btn.textContent = 'متابَع';
+        btn.classList.add('following');
+      } else {
+        btn.textContent = 'متابعة';
+        btn.classList.remove('following');
+      }
+    }
+
+    function toggleChannelFollowBtn(btn) {
+      const channelId = parseInt(btn.dataset.channelId);
+      toggleChannelFollow(btn, channelId);
+    }
+
+    async function toggleChannelFollow(btn, channelId) {
+      const result = await api(`/channels/${channelId}/join`, { method: 'POST' });
+
+      if (result?.joined) {
+        btn.textContent = 'متابَع';
+        btn.classList.add('following');
+      } else {
+        btn.textContent = 'متابعة';
+        btn.classList.remove('following');
+      }
+    }
+
+    function viewProfile(userId) {
+      window.location.href = `/profile.html?id=${userId}`;
+    }
+
+    function viewChannel(channelId) {
+      window.location.href = `/channel.html?id=${channelId}`;
+    }
+
+    function viewVideo(videoId) {
+      window.location.href = `/home.html`;
+    }
+
+    // Category switching
+    document.querySelectorAll('.category-tag').forEach(tag => {
+      tag.addEventListener('click', () => {
+        document.querySelectorAll('.category-tag').forEach(t => t.classList.remove('active'));
+        tag.classList.add('active');
+        currentCategory = tag.dataset.cat;
+        loadContent();
+      });
+    });
+
+    loadContent();
+  </script>
+</body>
+</html>

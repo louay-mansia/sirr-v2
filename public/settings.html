@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - الإعدادات</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <style>
+    .settings-page { padding-bottom: 100px; }
+
+    /* Sub-page system */
+    .settings-view { display: none; }
+    .settings-view.active { display: block; }
+
+    /* Back header */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .sub-header-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Profile Card */
+    .settings-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 16px;
+      background: var(--card);
+      margin: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .settings-profile-card:active {
+      transform: scale(0.98);
+    }
+    .settings-profile-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      overflow: hidden;
+    }
+    .settings-profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .settings-profile-info { flex: 1; }
+    .settings-profile-name {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .settings-profile-username {
+      color: var(--gray);
+      font-size: 14px;
+    }
+    .settings-profile-arrow {
+      color: var(--gray);
+      font-size: 20px;
+    }
+
+    /* Settings sections */
+    .settings-section {
+      padding: 0 16px;
+      margin-bottom: 24px;
+    }
+    .settings-title {
+      font-size: 13px;
+      color: var(--gray);
+      margin-bottom: 8px;
+      padding-right: 4px;
+      text-transform: uppercase;
+    }
+    .settings-list {
+      background: var(--card);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .settings-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .settings-item:last-child { border-bottom: none; }
+    .settings-item:active { background: var(--border); }
+    .settings-item-label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+    }
+    .settings-item-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: white;
+    }
+    .settings-item-icon.blue { background: #3b82f6; }
+    .settings-item-icon.green { background: #10b981; }
+    .settings-item-icon.purple { background: #8b5cf6; }
+    .settings-item-icon.orange { background: #f59e0b; }
+    .settings-item-icon.teal { background: #14b8a6; }
+    .settings-item-icon.yellow { background: #eab308; }
+    .settings-item-icon.gray { background: #6b7280; }
+    .settings-item-icon.red { background: #ef4444; }
+    .settings-item-text { display: flex; flex-direction: column; }
+    .settings-item-title { font-weight: 500; }
+    .settings-item-subtitle {
+      font-size: 13px;
+      color: var(--gray);
+      margin-top: 2px;
+    }
+    .settings-item-arrow {
+      color: var(--gray);
+      font-size: 18px;
+    }
+    .settings-item-value {
+      color: var(--gray);
+      font-size: 14px;
+    }
+
+    /* Toggle */
+    .toggle-switch {
+      width: 50px;
+      height: 28px;
+      border-radius: 14px;
+      background: var(--border);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-switch.active { background: var(--primary); }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: white;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+    }
+    .toggle-switch.active::after { transform: translateX(22px); }
+    .toggle-switch.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Logout button */
+    .logout-btn {
+      width: calc(100% - 32px);
+      margin: 24px 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--card);
+      color: var(--danger);
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .logout-btn:active { background: var(--border); }
+
+    /* Info cards */
+    .info-card {
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 16px;
+    }
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .info-content { flex: 1; }
+    .info-label {
+      font-size: 12px;
+      color: var(--gray);
+    }
+    .info-value {
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    /* Edit profile form */
+    .edit-avatar-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+    }
+    .edit-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+    .edit-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .edit-avatar-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .edit-avatar-hint {
+      margin-top: 12px;
+      color: var(--gray);
+      font-size: 14px;
+    }
+    .form-section {
+      padding: 0 16px 16px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .form-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--gray);
+    }
+    .form-textarea {
+      resize: none;
+      min-height: 100px;
+    }
+    .char-count {
+      text-align: left;
+      font-size: 12px;
+      color: var(--gray);
+      margin-top: 4px;
+    }
+    .save-btn {
+      position: fixed;
+      bottom: 80px;
+      left: 16px;
+      right: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Warning banner */
+    .warning-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .warning-banner.danger {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .warning-banner-icon { font-size: 24px; }
+    .warning-banner-text {
+      flex: 1;
+      font-size: 14px;
+      color: var(--gray);
+    }
+    .warning-banner-title {
+      font-weight: 600;
+      color: #f59e0b;
+      margin-bottom: 4px;
+    }
+    .warning-banner.danger .warning-banner-title {
+      color: var(--danger);
+    }
+
+    /* App version */
+    .app-version {
+      text-align: center;
+      color: var(--gray);
+      font-size: 13px;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body class="settings-page">
+
+  <!-- ==================== MAIN SETTINGS VIEW ==================== -->
+  <div id="view-main" class="settings-view active">
+    <header class="header">
+      <div class="logo" data-i18n="settings_title">الإعدادات</div>
+    </header>
+
+    <!-- Profile Card -->
+    <div class="settings-profile-card" onclick="navigateTo('edit-profile')" id="profileCard">
+      <div class="settings-profile-avatar" id="userAvatar">😊</div>
+      <div class="settings-profile-info">
+        <div class="settings-profile-name" id="userName" data-i18n="settings_user">المستخدم</div>
+        <div class="settings-profile-username" id="userUsername">@username</div>
+      </div>
+      <span class="settings-profile-arrow">←</span>
+    </div>
+
+    <!-- Main Settings -->
+    <section class="settings-section">
+      <div class="settings-list">
+        <div class="settings-item" onclick="navigateTo('account')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon blue">👤</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_my_account">حسابي</span>
+              <span class="settings-item-subtitle" data-i18n="settings_my_account_desc">معلوماتك الشخصية وكلمة المرور</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('privacy')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon green">🔒</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_privacy">الخصوصية والأمان</span>
+              <span class="settings-item-subtitle" data-i18n="settings_privacy_security_desc">تحكم في من يراك ويراسلك</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('appearance')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">🎨</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_appearance_language">المظهر واللغة</span>
+              <span class="settings-item-subtitle" data-i18n="settings_appearance_language_desc">غيّر الثيم والخط ولغة التطبيق</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('notifications')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon orange">🔔</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_notifications">الإشعارات</span>
+              <span class="settings-item-subtitle" data-i18n="settings_notifications_desc">تحكم في إشعاراتك وتنبيهاتك</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('data-media')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon teal">📊</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_data_media">البيانات والوسائط</span>
+              <span class="settings-item-subtitle" data-i18n="settings_data_media_desc">إدارة التخزين والتنزيل التلقائي</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <div class="settings-list">
+        <div class="settings-item" onclick="showAbout()">
+          <div class="settings-item-label">
+            <div class="settings-item-icon gray">ℹ️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_about_sirr">حول Sirr</span>
+            </div>
+          </div>
+          <span class="settings-item-value">v2.0.0</span>
+        </div>
+      </div>
+    </section>
+
+    <button class="logout-btn" onclick="handleLogout()">
+      <span>🚪</span>
+      <span data-i18n="settings_logout">تسجيل الخروج</span>
+    </button>
+
+    <p class="app-version">Sirr v2.0.0 - صُنع بـ ❤️</p>
+  </div>
+
+  <!-- ==================== EDIT PROFILE VIEW ==================== -->
+  <div id="view-edit-profile" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_edit_profile_title">تعديل الملف الشخصي</span>
+    </div>
+
+    <div class="edit-avatar-container">
+      <div class="edit-avatar" onclick="document.getElementById('avatarInput').click()" id="editAvatar">
+        😊
+        <div class="edit-avatar-btn">📷</div>
+      </div>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarChange(event)">
+      <p class="edit-avatar-hint" data-i18n="settings_change_avatar">اضغط لتغيير الصورة</p>
+    </div>
+
+    <div class="form-section">
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_display_name">الاسم المعروض</label>
+        <input type="text" class="form-input" id="editDisplayName" placeholder="أدخل اسمك" data-i18n="settings_enter_name">
+        <p class="form-hint" data-i18n="settings_display_name_hint">هذا الاسم سيظهر للآخرين</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_username">اسم المستخدم</label>
+        <input type="text" class="form-input" id="editUsername" placeholder="username" dir="ltr">
+        <p class="form-hint" data-i18n="settings_username_hint">أحرف إنجليزية وأرقام و _ فقط</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_bio">النبذة</label>
+        <textarea class="form-input form-textarea" id="editBio" placeholder="أضف نبذة عنك..." data-i18n="settings_bio_placeholder" maxlength="150" oninput="updateBioCount()"></textarea>
+        <p class="char-count"><span id="bioCount">0</span>/150</p>
+      </div>
+    </div>
+
+    <button class="save-btn" id="saveProfileBtn" onclick="saveProfile()" style="display:none;" data-i18n="settings_save_changes">حفظ التغييرات</button>
+  </div>
+
+  <!-- ==================== ACCOUNT VIEW ==================== -->
+  <div id="view-account" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_my_account">حسابي</span>
+    </div>
+
+    <section class="settings-section" style="margin-top: 16px;">
+      <div class="settings-list">
+        <div class="settings-item" onclick="navigateTo('edit-profile')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon blue">✏️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_edit_profile_title">تعديل الملف الشخصي</span>
+              <span class="settings-item-subtitle" data-i18n="settings_edit_profile_desc">الاسم، الصورة، النبذة</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('account-info')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">ℹ️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_account_info">معلومات الحساب</span>
+              <span class="settings-item-subtitle" data-i18n="settings_account_info_desc">تفاصيل الحساب</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('change-password')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon green">🔑</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_change_password">تغيير كلمة المرور</span>
+              <span class="settings-item-subtitle" data-i18n="settings_change_password_desc">تحديث كلمة المرور</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" style="color: var(--danger);" data-i18n="settings_danger_zone">منطقة الخطر</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="handleLogout()">
+          <div class="settings-item-label">
+            <div class="settings-item-icon orange">🚪</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" style="color: #f59e0b;" data-i18n="settings_logout">تسجيل الخروج</span>
+            </div>
+          </div>
+        </div>
+        <div class="settings-item" onclick="navigateTo('delete-account')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon red">🗑️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" style="color: var(--danger);" data-i18n="settings_delete_account">حذف الحساب</span>
+              <span class="settings-item-subtitle" data-i18n="settings_delete_account_desc">حذف نهائي</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow" style="color: var(--danger);">←</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== ACCOUNT INFO VIEW ==================== -->
+  <div id="view-account-info" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('account')">→</button>
+      <span class="sub-header-title" data-i18n="settings_account_info">معلومات الحساب</span>
+    </div>
+
+    <div class="info-card" id="accountInfoCard">
+      <div class="info-row">
+        <div class="info-icon">🆔</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_user_id">معرف المستخدم</div>
+          <div class="info-value" id="infoUserId">-</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">👤</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_username">اسم المستخدم</div>
+          <div class="info-value" id="infoUsername">-</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">📧</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_email">البريد الإلكتروني</div>
+          <div class="info-value" id="infoEmail">-</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">📅</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_join_date">تاريخ الانضمام</div>
+          <div class="info-value" id="infoJoinDate">-</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">👥</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_followers">المتابعون</div>
+          <div class="info-value" id="infoFollowers">0</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon">👁️</div>
+        <div class="info-content">
+          <div class="info-label" data-i18n="settings_total_views">إجمالي المشاهدات</div>
+          <div class="info-value" id="infoViews">0</div>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align: center; color: var(--gray); font-size: 12px; padding: 16px;" data-i18n="settings_info_private">هذه المعلومات خاصة</p>
+  </div>
+
+  <!-- ==================== CHANGE PASSWORD VIEW ==================== -->
+  <div id="view-change-password" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('account')">→</button>
+      <span class="sub-header-title" data-i18n="settings_change_password">تغيير كلمة المرور</span>
+    </div>
+
+    <div class="form-section" style="margin-top: 16px;">
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_current_password">كلمة المرور الحالية</label>
+        <input type="password" class="form-input" id="currentPassword" placeholder="أدخل كلمة المرور الحالية" data-i18n="settings_enter_current_password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_new_password">كلمة المرور الجديدة</label>
+        <input type="password" class="form-input" id="newPassword" placeholder="أدخل كلمة المرور الجديدة" data-i18n="settings_enter_new_password">
+        <p class="form-hint" data-i18n="settings_password_hint">6 أحرف على الأقل</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_confirm_password">تأكيد كلمة المرور</label>
+        <input type="password" class="form-input" id="confirmPassword" placeholder="أعد إدخال كلمة المرور" data-i18n="settings_reenter_password">
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top: 24px;" onclick="savePassword()" data-i18n="settings_save_password">حفظ كلمة المرور</button>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE ACCOUNT VIEW ==================== -->
+  <div id="view-delete-account" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('account')">→</button>
+      <span class="sub-header-title" data-i18n="settings_delete_account">حذف الحساب</span>
+    </div>
+
+    <div class="warning-banner danger">
+      <span class="warning-banner-icon">⚠️</span>
+      <div class="warning-banner-text">
+        <div class="warning-banner-title" data-i18n="settings_delete_warning_title">تحذير هام</div>
+        <span data-i18n="settings_delete_warning_text">لا يمكن التراجع</span>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-row">
+        <div class="info-icon" style="background: rgba(239, 68, 68, 0.1);">❌</div>
+        <div class="info-content">
+          <div class="info-value" style="color: var(--danger);" data-i18n="settings_delete_messages">سيتم حذف جميع رسائلك</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon" style="background: rgba(239, 68, 68, 0.1);">❌</div>
+        <div class="info-content">
+          <div class="info-value" style="color: var(--danger);" data-i18n="settings_delete_channels">سيتم حذف قنواتك</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon" style="background: rgba(239, 68, 68, 0.1);">❌</div>
+        <div class="info-content">
+          <div class="info-value" style="color: var(--danger);" data-i18n="settings_delete_videos">سيتم حذف فيديوهاتك</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon" style="background: rgba(239, 68, 68, 0.1);">❌</div>
+        <div class="info-content">
+          <div class="info-value" style="color: var(--danger);" data-i18n="settings_delete_no_recovery">لا يمكن الاستعادة</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_delete_enter_password">أدخل كلمة المرور</label>
+        <input type="password" class="form-input" id="deletePassword" placeholder="كلمة المرور" data-i18n="password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="settings_delete_type_confirm">اكتب "حذف حسابي"</label>
+        <input type="text" class="form-input" id="deleteConfirmText" placeholder="اكتب حذف حسابي" data-i18n-placeholder="settings_delete_type_hint">
+      </div>
+      <button class="btn btn-danger btn-block" style="margin-top: 24px;" onclick="executeDeleteAccount()" data-i18n="settings_delete_permanently">🗑️ حذف حسابي نهائياً</button>
+    </div>
+  </div>
+
+  <!-- ==================== PRIVACY VIEW ==================== -->
+  <div id="view-privacy" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_privacy">الخصوصية والأمان</span>
+    </div>
+
+    <section class="settings-section" style="margin-top: 16px;">
+      <div class="settings-list">
+        <div class="settings-item" onclick="togglePrivacySetting('hide_activity', 'activityToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">👁️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_hide_activity">إخفاء النشاط</span>
+              <span class="settings-item-subtitle" data-i18n="settings_hide_activity_desc">إخفاء حالة الاتصال</span>
+            </div>
+          </div>
+          <div class="toggle-switch" id="activityToggle"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" data-i18n="settings_security">الأمان</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="navigateTo('two-factor')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon green">🔐</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_two_factor">التحقق بخطوتين</span>
+              <span class="settings-item-subtitle" id="twoFactorStatus" data-i18n="settings_two_factor_off">غير مفعّل</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('sessions')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon blue">📱</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_active_sessions">الجلسات النشطة</span>
+              <span class="settings-item-subtitle" data-i18n="settings_active_sessions_desc">إدارة الأجهزة</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+        <div class="settings-item" onclick="navigateTo('blocked')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon red">🚫</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_blocked_users">المحظورون</span>
+              <span class="settings-item-subtitle" id="blockedCount">0 <span data-i18n="settings_blocked_count">مستخدم</span></span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== TWO FACTOR VIEW ==================== -->
+  <div id="view-two-factor" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('privacy')">→</button>
+      <span class="sub-header-title" data-i18n="settings_two_factor">التحقق بخطوتين</span>
+    </div>
+
+    <div id="twoFactorContent"></div>
+  </div>
+
+  <!-- ==================== SESSIONS VIEW ==================== -->
+  <div id="view-sessions" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('privacy')">→</button>
+      <span class="sub-header-title" data-i18n="settings_active_sessions">الجلسات النشطة</span>
+    </div>
+
+    <div class="warning-banner" style="background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.3);">
+      <span class="warning-banner-icon">💡</span>
+      <div class="warning-banner-text" style="color: var(--primary);" data-i18n="settings_sessions_info">الأجهزة المتصلة بحسابك</div>
+    </div>
+
+    <div id="sessionsContent" class="settings-section"></div>
+  </div>
+
+  <!-- ==================== BLOCKED USERS VIEW ==================== -->
+  <div id="view-blocked" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('privacy')">→</button>
+      <span class="sub-header-title" data-i18n="settings_blocked_users">المحظورون</span>
+    </div>
+
+    <div id="blockedContent" class="settings-section" style="margin-top: 16px;"></div>
+  </div>
+
+  <!-- ==================== APPEARANCE VIEW ==================== -->
+  <div id="view-appearance" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_appearance_language">المظهر واللغة</span>
+    </div>
+
+    <section class="settings-section" style="margin-top: 16px;">
+      <h3 class="settings-title" data-i18n="settings_appearance_theme">المظهر</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="handleThemeToggle()">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">🌙</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_dark_mode">الوضع الداكن</span>
+              <span class="settings-item-subtitle" data-i18n="settings_dark_mode_desc">تفعيل المظهر الداكن</span>
+            </div>
+          </div>
+          <div class="toggle-switch" id="themeToggle"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" data-i18n="settings_language">اللغة</h3>
+      <div class="settings-list" id="languageList"></div>
+    </section>
+  </div>
+
+  <!-- ==================== NOTIFICATIONS VIEW ==================== -->
+  <div id="view-notifications" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_notifications">الإشعارات</span>
+    </div>
+
+    <div id="notificationPermissionWarning" class="warning-banner" style="display: none;">
+      <span class="warning-banner-icon">🔕</span>
+      <div class="warning-banner-text">
+        <div class="warning-banner-title" style="color: #f59e0b;" data-i18n="settings_notif_disabled">الإشعارات غير مفعلة</div>
+        <span data-i18n="settings_notif_allow_hint">السماح للمتصفح</span>
+        <button class="btn btn-primary" style="margin-top: 12px; padding: 8px 16px; font-size: 14px;" onclick="requestNotifications()" data-i18n="settings_notifications_allow">السماح بالإشعارات</button>
+      </div>
+    </div>
+
+    <section class="settings-section" style="margin-top: 16px;">
+      <h3 class="settings-title" data-i18n="settings_general">عام</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="toggleNotifSetting('notifications_enabled', 'notificationsToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon orange">🔔</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_enable_notifications">تفعيل الإشعارات</span>
+              <span class="settings-item-subtitle" data-i18n="settings_enable_notifications_desc">استلام الإشعارات</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="notificationsToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleNotifSetting('message_preview', 'previewToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon blue">👁️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_message_preview">معاينة الرسائل</span>
+              <span class="settings-item-subtitle" data-i18n="settings_message_preview_desc">عرض محتوى الرسالة</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="previewToggle"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" data-i18n="settings_notification_types">أنواع الإشعارات</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="toggleNotifSetting('notifications_messages', 'messagesToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon teal">💬</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_notif_messages">الرسائل</span>
+              <span class="settings-item-subtitle" data-i18n="settings_notif_messages_desc">إشعارات الرسائل</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="messagesToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleNotifSetting('notifications_likes', 'likesToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon red">❤️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_notif_likes">الإعجابات</span>
+              <span class="settings-item-subtitle" data-i18n="settings_notif_likes_desc">إشعارات الإعجاب</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="likesToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleNotifSetting('notifications_comments', 'commentsToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">💭</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_notif_comments">التعليقات</span>
+              <span class="settings-item-subtitle" data-i18n="settings_notif_comments_desc">إشعارات التعليقات</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="commentsToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleNotifSetting('notifications_follows', 'followsToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon green">👥</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_notif_follows">المتابعون الجدد</span>
+              <span class="settings-item-subtitle" data-i18n="settings_notif_follows_desc">إشعارات المتابعة</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="followsToggle"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== DATA & MEDIA VIEW ==================== -->
+  <div id="view-data-media" class="settings-view">
+    <div class="sub-header">
+      <button class="back-btn" onclick="navigateTo('main')">→</button>
+      <span class="sub-header-title" data-i18n="settings_data_media">البيانات والوسائط</span>
+    </div>
+
+    <section class="settings-section" style="margin-top: 16px;">
+      <h3 class="settings-title" data-i18n="settings_auto_play">التشغيل التلقائي</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="toggleMediaSetting('auto_play_media', 'autoPlayMediaToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon blue">🖼️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_auto_play_images">تحميل الصور تلقائياً</span>
+              <span class="settings-item-subtitle" data-i18n="settings_auto_play_images_desc">تحميل الصور</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="autoPlayMediaToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleMediaSetting('auto_play_videos', 'autoPlayVideosToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon purple">🎬</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_auto_play_videos">تشغيل الفيديو تلقائياً</span>
+              <span class="settings-item-subtitle" data-i18n="settings_auto_play_videos_desc">تشغيل بدون صوت</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="autoPlayVideosToggle"></div>
+        </div>
+        <div class="settings-item" onclick="toggleMediaSetting('auto_play_gifs', 'autoPlayGifsToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon teal">🎭</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_auto_play_gifs">تشغيل GIF تلقائياً</span>
+              <span class="settings-item-subtitle" data-i18n="settings_auto_play_gifs_desc">الصور المتحركة</span>
+            </div>
+          </div>
+          <div class="toggle-switch active" id="autoPlayGifsToggle"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" data-i18n="settings_data_saver">توفير البيانات</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="toggleMediaSetting('data_saver', 'dataSaverToggle')">
+          <div class="settings-item-label">
+            <div class="settings-item-icon orange">📊</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_data_saver_mode">وضع توفير البيانات</span>
+              <span class="settings-item-subtitle" data-i18n="settings_data_saver_desc">تقليل جودة الوسائط</span>
+            </div>
+          </div>
+          <div class="toggle-switch" id="dataSaverToggle"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 class="settings-title" data-i18n="settings_storage">التخزين</h3>
+      <div class="settings-list">
+        <div class="settings-item" onclick="clearCache()">
+          <div class="settings-item-label">
+            <div class="settings-item-icon red">🗑️</div>
+            <div class="settings-item-text">
+              <span class="settings-item-title" data-i18n="settings_clear_cache">مسح الذاكرة المؤقتة</span>
+              <span class="settings-item-subtitle" data-i18n="settings_clear_cache_desc">حذف الملفات المؤقتة</span>
+            </div>
+          </div>
+          <span class="settings-item-arrow">←</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+    renderBottomNav('settings');
+
+    let settings = {};
+    let currentUser = null;
+    let originalProfile = {};
+
+    // Navigation
+    function navigateTo(view) {
+      document.querySelectorAll('.settings-view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      window.scrollTo(0, 0);
+
+      // Load view-specific data
+      if (view === 'edit-profile') loadEditProfile();
+      if (view === 'account-info') loadAccountInfo();
+      if (view === 'privacy') loadPrivacySettings();
+      if (view === 'two-factor') loadTwoFactorView();
+      if (view === 'sessions') loadSessionsView();
+      if (view === 'blocked') loadBlockedUsers();
+      if (view === 'appearance') loadAppearanceSettings();
+      if (view === 'notifications') loadNotificationSettings();
+      if (view === 'data-media') loadDataMediaSettings();
+    }
+
+    // Load user data
+    async function loadUserData() {
+      currentUser = await api('/users/me');
+      if (currentUser) {
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+        document.getElementById('userUsername').textContent = '@' + currentUser.username;
+        const avatarEl = document.getElementById('userAvatar');
+        if (currentUser.profile_image) {
+          avatarEl.innerHTML = `<img src="${currentUser.profile_image}" alt="">`;
+        } else {
+          avatarEl.textContent = currentUser.avatar_emoji || '😊';
+        }
+      }
+
+      settings = await api('/settings') || {};
+    }
+
+    // Edit Profile
+    function loadEditProfile() {
+      if (!currentUser) return;
+
+      const avatarEl = document.getElementById('editAvatar');
+      if (currentUser.profile_image) {
+        avatarEl.innerHTML = `<img src="${currentUser.profile_image}" alt=""><div class="edit-avatar-btn">📷</div>`;
+      } else {
+        avatarEl.innerHTML = (currentUser.avatar_emoji || '😊') + '<div class="edit-avatar-btn">📷</div>';
+      }
+
+      document.getElementById('editDisplayName').value = currentUser.display_name || '';
+      document.getElementById('editUsername').value = currentUser.username || '';
+      document.getElementById('editBio').value = currentUser.bio || '';
+      updateBioCount();
+
+      originalProfile = {
+        display_name: currentUser.display_name || '',
+        username: currentUser.username || '',
+        bio: currentUser.bio || ''
+      };
+
+      checkProfileChanges();
+    }
+
+    function updateBioCount() {
+      const bio = document.getElementById('editBio').value;
+      document.getElementById('bioCount').textContent = bio.length;
+    }
+
+    function checkProfileChanges() {
+      const displayName = document.getElementById('editDisplayName').value;
+      const username = document.getElementById('editUsername').value;
+      const bio = document.getElementById('editBio').value;
+
+      const hasChanges = displayName !== originalProfile.display_name ||
+                        username !== originalProfile.username ||
+                        bio !== originalProfile.bio;
+
+      document.getElementById('saveProfileBtn').style.display = hasChanges ? 'block' : 'none';
+    }
+
+    document.getElementById('editDisplayName')?.addEventListener('input', checkProfileChanges);
+    document.getElementById('editUsername')?.addEventListener('input', checkProfileChanges);
+    document.getElementById('editBio')?.addEventListener('input', () => {
+      updateBioCount();
+      checkProfileChanges();
+    });
+
+    async function handleAvatarChange(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast(t('settings_image_size_error') || 'حجم الصورة يجب أن يكون أقل من 5MB');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: formData
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          await api('/users/me', {
+            method: 'PUT',
+            body: JSON.stringify({ profile_image: data.url })
+          });
+          currentUser.profile_image = data.url;
+          loadEditProfile();
+          loadUserData();
+          showToast(t('settings_avatar_updated') || 'تم تحديث الصورة بنجاح');
+        }
+      } catch (e) {
+        showToast(t('settings_upload_failed') || 'فشل رفع الصورة');
+      }
+    }
+
+    async function saveProfile() {
+      const displayName = document.getElementById('editDisplayName').value.trim();
+      const bio = document.getElementById('editBio').value.trim();
+
+      if (!displayName) {
+        showToast(t('settings_name_required') || 'الاسم المعروض مطلوب');
+        return;
+      }
+
+      const result = await api('/users/me', {
+        method: 'PUT',
+        body: JSON.stringify({ display_name: displayName, bio })
+      });
+
+      if (result?.success) {
+        currentUser.display_name = displayName;
+        currentUser.bio = bio;
+        originalProfile = { display_name: displayName, username: currentUser.username, bio };
+        loadUserData();
+        showToast(t('settings_profile_saved') || 'تم حفظ التغييرات');
+        document.getElementById('saveProfileBtn').style.display = 'none';
+      }
+    }
+
+    // Account Info
+    function loadAccountInfo() {
+      if (!currentUser) return;
+
+      document.getElementById('infoUserId').textContent = currentUser.id;
+      document.getElementById('infoUsername').textContent = '@' + currentUser.username;
+      document.getElementById('infoEmail').textContent = currentUser.email || (t('not_specified') || 'غير محدد');
+      document.getElementById('infoFollowers').textContent = currentUser.followers_count || 0;
+      document.getElementById('infoViews').textContent = currentUser.total_views || 0;
+
+      if (currentUser.created_at) {
+        const date = new Date(currentUser.created_at);
+        const lang = currentLang || 'ar';
+        const locale = lang === 'ar' ? 'ar-SA' : lang === 'es' ? 'es-ES' : lang === 'pt' ? 'pt-BR' : 'en-US';
+        document.getElementById('infoJoinDate').textContent = date.toLocaleDateString(locale, {
+          year: 'numeric', month: 'long', day: 'numeric'
+        });
+      }
+    }
+
+    // Change Password
+    async function savePassword() {
+      const currentPassword = document.getElementById('currentPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (!currentPassword || !newPassword) {
+        showToast(t('password_required') || 'جميع الحقول مطلوبة');
+        return;
+      }
+
+      if (newPassword !== confirmPassword) {
+        showToast(t('password_mismatch') || 'كلمات المرور غير متطابقة');
+        return;
+      }
+
+      if (newPassword.length < 6) {
+        showToast(t('password_short') || 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        return;
+      }
+
+      const result = await api('/account/password', {
+        method: 'PUT',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      });
+
+      if (result?.error) {
+        showToast(result.error);
+        return;
+      }
+
+      showToast(t('password_changed') || 'تم تغيير كلمة المرور بنجاح');
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+      navigateTo('account');
+    }
+
+    // Delete Account
+    async function executeDeleteAccount() {
+      const password = document.getElementById('deletePassword').value;
+      const confirmText = document.getElementById('deleteConfirmText').value;
+
+      if (confirmText !== (t('settings_delete_confirm_phrase') || 'حذف حسابي')) {
+        showToast(t('settings_delete_confirm_required') || 'يرجى كتابة "حذف حسابي" للتأكيد');
+        return;
+      }
+
+      const result = await api('/account', {
+        method: 'DELETE',
+        body: JSON.stringify({ password, confirm_text: confirmText })
+      });
+
+      if (result?.error) {
+        showToast(result.error);
+        return;
+      }
+
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/index.html';
+    }
+
+    // Privacy Settings
+    function loadPrivacySettings() {
+      document.getElementById('activityToggle').classList.toggle('active', settings.hide_activity === 1);
+      load2FAStatus();
+      loadBlockedCount();
+    }
+
+    async function togglePrivacySetting(setting, toggleId) {
+      const toggle = document.getElementById(toggleId);
+      const newValue = !toggle.classList.contains('active');
+      toggle.classList.toggle('active');
+
+      await api('/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ [setting]: newValue })
+      });
+
+      settings[setting] = newValue ? 1 : 0;
+    }
+
+    async function load2FAStatus() {
+      const status = await api('/2fa/status');
+      const statusEl = document.getElementById('twoFactorStatus');
+      if (statusEl) {
+        statusEl.textContent = status?.is_enabled ? '✅ مفعّل' : 'غير مفعّل';
+        statusEl.style.color = status?.is_enabled ? '#10b981' : '';
+      }
+    }
+
+    async function loadBlockedCount() {
+      const blocked = await api('/users/blocked');
+      document.getElementById('blockedCount').textContent = (blocked?.length || 0) + ' مستخدم';
+    }
+
+    // Two Factor
+    async function loadTwoFactorView() {
+      const status = await api('/2fa/status');
+      const container = document.getElementById('twoFactorContent');
+
+      if (status?.is_enabled) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px;">
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 40px;">✅</div>
+            <h3 style="color: #10b981; margin-bottom: 8px;">${t('settings_2fa_enabled_title') || 'التحقق بخطوتين مفعّل'}</h3>
+            <p style="color: var(--gray); margin-bottom: 24px;">${t('settings_2fa_enabled_desc') || 'حسابك محمي بطبقة أمان إضافية'}</p>
+            <button class="btn btn-danger" onclick="disable2FA()">${t('settings_2fa_disable') || 'إلغاء التحقق بخطوتين'}</button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="warning-banner">
+            <span class="warning-banner-icon">⚠️</span>
+            <div class="warning-banner-text">
+              <div class="warning-banner-title">${t('settings_2fa_disabled_title') || 'التحقق بخطوتين غير مفعّل'}</div>
+              ${t('settings_2fa_disabled_desc') || 'أضف طبقة حماية إضافية لحسابك'}
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-row">
+              <div class="info-icon">🛡️</div>
+              <div class="info-content">
+                <div class="info-value">${t('settings_2fa_benefit_1') || 'حماية من الاختراق'}</div>
+                <div class="info-label">${t('settings_2fa_benefit_1_desc') || 'حتى لو حصل شخص على كلمة مرورك'}</div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="info-icon">📱</div>
+              <div class="info-content">
+                <div class="info-value">${t('settings_2fa_benefit_2') || 'رموز من هاتفك'}</div>
+                <div class="info-label">${t('settings_2fa_benefit_2_desc') || 'استخدم Google Authenticator أو Authy'}</div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="info-icon">🔑</div>
+              <div class="info-content">
+                <div class="info-value">${t('settings_2fa_benefit_3') || 'رموز احتياطية'}</div>
+                <div class="info-label">${t('settings_2fa_benefit_3_desc') || 'في حال فقدت هاتفك'}</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-section">
+            <button class="btn btn-primary btn-block" onclick="setup2FA()">🔐 ${t('settings_2fa_enable') || 'تفعيل التحقق بخطوتين'}</button>
+          </div>
+        `;
+      }
+    }
+
+    function setup2FA() {
+      showModal(t('settings_two_factor') || 'التحقق بخطوتين', `
+        <p style="color: var(--gray); margin-bottom: 16px;">${t('settings_2fa_enter_password') || 'أدخل كلمة المرور للتأكد من هويتك'}</p>
+        <div class="input-group">
+          <input type="password" class="input" id="twoFAPassword" placeholder="${t('password') || 'كلمة المرور'}">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="verify2FAPassword()">${t('settings_continue') || 'متابعة'}</button>
+      `);
+    }
+
+    async function verify2FAPassword() {
+      const password = document.getElementById('twoFAPassword').value;
+      if (!password) { showToast(t('settings_enter_password') || 'أدخل كلمة المرور'); return; }
+
+      const result = await api('/2fa/setup', { method: 'POST', body: JSON.stringify({ password }) });
+      if (result?.error) { showToast(result.error); return; }
+
+      showModal(t('settings_two_factor') || 'التحقق بخطوتين', `
+        <p style="color: var(--gray); margin-bottom: 16px;">${t('settings_2fa_enter_secret') || 'أدخل الرمز السري في تطبيق المصادقة'}</p>
+        <div style="background: white; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 16px;">
+          <code style="font-size: 20px; letter-spacing: 2px; color: #333;">${result.secret}</code>
+        </div>
+        <div class="input-group">
+          <input type="text" class="input" id="twoFACode" placeholder="${t('settings_2fa_code_placeholder') || 'الرمز المكون من 6 أرقام'}" maxlength="6" style="text-align: center; font-size: 24px; letter-spacing: 8px;" dir="ltr">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="enable2FA()">${t('settings_2fa_confirm') || 'تأكيد وتفعيل'}</button>
+      `);
+    }
+
+    async function enable2FA() {
+      const code = document.getElementById('twoFACode').value;
+      if (!code || code.length !== 6) { showToast(t('settings_2fa_enter_code') || 'أدخل الرمز المكون من 6 أرقام'); return; }
+
+      const result = await api('/2fa/enable', { method: 'POST', body: JSON.stringify({ code }) });
+      if (result?.error) { showToast(result.error); return; }
+
+      hideModal();
+      showToast(t('settings_2fa_enabled_success') || 'تم تفعيل التحقق بخطوتين بنجاح');
+      loadTwoFactorView();
+    }
+
+    async function disable2FA() {
+      showModal(t('settings_2fa_disable_title') || 'إلغاء التحقق بخطوتين', `
+        <div class="warning-banner danger" style="margin: 0 0 16px;">
+          <span>⚠️</span>
+          <span>${t('settings_2fa_disable_warning') || 'إلغاء التحقق بخطوتين سيجعل حسابك أقل أماناً'}</span>
+        </div>
+        <div class="input-group">
+          <input type="password" class="input" id="disable2FAPassword" placeholder="${t('password') || 'كلمة المرور'}">
+        </div>
+        <div style="display: flex; gap: 12px;">
+          <button class="btn btn-secondary" style="flex:1;" onclick="hideModal()">${t('cancel') || 'إلغاء'}</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="confirmDisable2FA()">${t('settings_2fa_disable_confirm') || 'إلغاء التفعيل'}</button>
+        </div>
+      `);
+    }
+
+    async function confirmDisable2FA() {
+      const password = document.getElementById('disable2FAPassword').value;
+      if (!password) { showToast(t('settings_enter_password') || 'أدخل كلمة المرور'); return; }
+
+      const result = await api('/2fa/disable', { method: 'POST', body: JSON.stringify({ password }) });
+      if (result?.error) { showToast(result.error); return; }
+
+      hideModal();
+      showToast(t('settings_2fa_disabled_success') || 'تم إلغاء التحقق بخطوتين');
+      loadTwoFactorView();
+    }
+
+    // Sessions
+    async function loadSessionsView() {
+      const sessions = await api('/sessions');
+      const container = document.getElementById('sessionsContent');
+
+      if (!sessions || sessions.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--gray);">${t('sessions_empty') || 'لا توجد جلسات نشطة'}</div>`;
+        return;
+      }
+
+      const getIcon = (type) => type === 'mobile' ? '📱' : type === 'tablet' ? '📲' : '💻';
+      const formatTime = (dateStr) => {
+        const diff = Date.now() - new Date(dateStr).getTime();
+        if (diff < 60000) return t('sessions_active_now') || 'نشط الآن';
+        if (diff < 3600000) return `${t('sessions_ago') || 'منذ'} ${Math.floor(diff / 60000)} ${t('sessions_minutes') || 'دقيقة'}`;
+        if (diff < 86400000) return `${t('sessions_ago') || 'منذ'} ${Math.floor(diff / 3600000)} ${t('sessions_hours') || 'ساعة'}`;
+        return `${t('sessions_ago') || 'منذ'} ${Math.floor(diff / 86400000)} ${t('sessions_days') || 'يوم'}`;
+      };
+
+      container.innerHTML = `
+        <div class="settings-list">
+          ${sessions.map(s => `
+            <div class="settings-item" style="${s.is_current ? 'border: 2px solid var(--primary); border-radius: 12px;' : ''}">
+              <div class="settings-item-label">
+                <div class="settings-item-icon ${s.is_current ? 'blue' : 'gray'}">${getIcon(s.device_type)}</div>
+                <div class="settings-item-text">
+                  <span class="settings-item-title">${s.device_name} ${s.is_current ? `<span style="background: var(--primary); color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-right: 8px;">${t('sessions_current') || 'الجلسة الحالية'}</span>` : ''}</span>
+                  <span class="settings-item-subtitle">${s.browser} • ${formatTime(s.last_active)}</span>
+                </div>
+              </div>
+              ${!s.is_current ? `<button onclick="revokeSession(${s.id})" style="background: var(--danger); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">${t('sessions_end') || 'إنهاء'}</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${sessions.filter(s => !s.is_current).length > 0 ? `
+          <button class="btn btn-danger btn-block" style="margin-top: 16px;" onclick="revokeAllSessions()">
+            ⚠️ ${t('sessions_end_all') || 'إنهاء جميع الجلسات الأخرى'}
+          </button>
+        ` : ''}
+      `;
+    }
+
+    async function revokeSession(id) {
+      await api(`/sessions/${id}`, { method: 'DELETE' });
+      showToast(t('sessions_ended') || 'تم إنهاء الجلسة');
+      loadSessionsView();
+    }
+
+    async function revokeAllSessions() {
+      await api('/sessions/revoke-all', { method: 'POST' });
+      showToast(t('sessions_all_ended') || 'تم إنهاء جميع الجلسات الأخرى');
+      loadSessionsView();
+    }
+
+    // Blocked Users
+    async function loadBlockedUsers() {
+      const blocked = await api('/users/blocked');
+      const container = document.getElementById('blockedContent');
+
+      if (!blocked || blocked.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--gray);"><div style="font-size: 48px; margin-bottom: 12px;">🚫</div>${t('blocked_empty') || 'لا يوجد مستخدمون محظورون'}</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="settings-list">
+          ${blocked.map(u => `
+            <div class="settings-item" id="blocked-${u.id}">
+              <div class="settings-item-label">
+                <div class="settings-item-icon gray" style="border-radius: 50%;">
+                  ${u.profile_image ? `<img src="${u.profile_image}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : u.avatar_emoji || '😊'}
+                </div>
+                <div class="settings-item-text">
+                  <span class="settings-item-title">${escapeHtml(u.display_name)}</span>
+                  <span class="settings-item-subtitle">@${escapeHtml(u.username)}</span>
+                </div>
+              </div>
+              <button onclick="unblockUser(${u.id})" style="background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">${t('unblock') || 'إلغاء الحظر'}</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function unblockUser(userId) {
+      await api(`/users/${userId}/unblock`, { method: 'POST' });
+      showToast(t('unblocked') || 'تم إلغاء الحظر');
+      loadBlockedUsers();
+      loadBlockedCount();
+    }
+
+    // Appearance
+    function loadAppearanceSettings() {
+      const theme = localStorage.getItem('theme') || 'dark';
+      document.getElementById('themeToggle').classList.toggle('active', theme === 'dark');
+
+      const languages = [
+        { code: 'ar', flag: '🇸🇦', name: 'العربية' },
+        { code: 'en', flag: '🇺🇸', name: 'English' },
+        { code: 'es', flag: '🇪🇸', name: 'Español' },
+        { code: 'pt', flag: '🇧🇷', name: 'Português' }
+      ];
+
+      const currentLang = localStorage.getItem('language') || 'ar';
+
+      document.getElementById('languageList').innerHTML = languages.map(lang => `
+        <div class="settings-item" onclick="selectLanguage('${lang.code}')">
+          <div class="settings-item-label">
+            <span style="font-size: 24px;">${lang.flag}</span>
+            <span class="settings-item-title">${lang.name}</span>
+          </div>
+          ${currentLang === lang.code ? '<span style="color: var(--primary); font-size: 18px;">✓</span>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function handleThemeToggle() {
+      const newTheme = toggleTheme();
+      document.getElementById('themeToggle').classList.toggle('active', newTheme === 'dark');
+      showToast(newTheme === 'dark' ? (t('theme_dark_enabled') || 'تم تفعيل الوضع الداكن') : (t('theme_light_enabled') || 'تم تفعيل الوضع الفاتح'));
+    }
+
+    function selectLanguage(lang) {
+      setLanguage(lang);
+      loadAppearanceSettings();
+      applyTranslations();
+      showToast(t('settings_language_changed') || 'تم تغيير اللغة');
+    }
+
+    // Notifications
+    function loadNotificationSettings() {
+      // Check browser permission
+      if ('Notification' in window && Notification.permission !== 'granted') {
+        document.getElementById('notificationPermissionWarning').style.display = 'flex';
+      }
+
+      const toggles = {
+        'notificationsToggle': settings.notifications_enabled !== 0,
+        'previewToggle': settings.message_preview !== 0,
+        'messagesToggle': settings.notifications_messages !== 0,
+        'likesToggle': settings.notifications_likes !== 0,
+        'commentsToggle': settings.notifications_comments !== 0,
+        'followsToggle': settings.notifications_follows !== 0
+      };
+
+      Object.entries(toggles).forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', active);
+      });
+    }
+
+    async function requestNotifications() {
+      if ('Notification' in window) {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          document.getElementById('notificationPermissionWarning').style.display = 'none';
+          showToast(t('settings_notifications_enabled_toast') || 'تم تفعيل الإشعارات');
+        }
+      }
+    }
+
+    async function toggleNotifSetting(setting, toggleId) {
+      const toggle = document.getElementById(toggleId);
+      const newValue = !toggle.classList.contains('active');
+
+      if (setting === 'notifications_enabled' && newValue && 'Notification' in window) {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          showToast(t('settings_allow_notifications_browser') || 'يرجى السماح بالإشعارات من إعدادات المتصفح');
+          return;
+        }
+      }
+
+      toggle.classList.toggle('active');
+
+      await api('/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ [setting]: newValue })
+      });
+
+      settings[setting] = newValue ? 1 : 0;
+    }
+
+    // Data & Media
+    function loadDataMediaSettings() {
+      const toggles = {
+        'autoPlayMediaToggle': settings.auto_play_media !== 0,
+        'autoPlayVideosToggle': settings.auto_play_videos !== 0,
+        'autoPlayGifsToggle': settings.auto_play_gifs !== 0,
+        'dataSaverToggle': settings.data_saver === 1
+      };
+
+      Object.entries(toggles).forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', active);
+      });
+    }
+
+    async function toggleMediaSetting(setting, toggleId) {
+      const toggle = document.getElementById(toggleId);
+      const newValue = !toggle.classList.contains('active');
+      toggle.classList.toggle('active');
+
+      await api('/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ [setting]: newValue })
+      });
+
+      settings[setting] = newValue ? 1 : 0;
+    }
+
+    async function clearCache() {
+      try {
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map(name => caches.delete(name)));
+        }
+
+        const token = localStorage.getItem('token');
+        const theme = localStorage.getItem('theme');
+        const lang = localStorage.getItem('language');
+        localStorage.clear();
+        if (token) localStorage.setItem('token', token);
+        if (theme) localStorage.setItem('theme', theme);
+        if (lang) localStorage.setItem('language', lang);
+
+        showToast(t('settings_cache_cleared') || 'تم مسح الذاكرة المؤقتة بنجاح');
+      } catch (e) {
+        showToast(t('error') || 'حدث خطأ');
+      }
+    }
+
+    // Logout
+    function handleLogout() {
+      showModal(t('settings_logout') || 'تسجيل الخروج', `
+        <p style="margin-bottom: 20px; text-align: center;">${t('settings_logout_confirm') || 'هل تريد تسجيل الخروج من حسابك؟'}</p>
+        <div style="display: flex; gap: 12px;">
+          <button class="btn btn-secondary" style="flex:1;" onclick="hideModal()">${t('cancel') || 'إلغاء'}</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="logout()">${t('settings_logout') || 'تسجيل الخروج'}</button>
+        </div>
+      `);
+    }
+
+    // About
+    function showAbout() {
+      showModal('عن Sirr', `
+        <div style="text-align: center; padding: 20px 0;">
+          <div style="font-size: 64px; margin-bottom: 16px;">💬</div>
+          <h2 style="margin-bottom: 8px;">Sirr v2.0.0</h2>
+          <p style="color: var(--gray); margin-bottom: 20px;">تواصل بأمان وخصوصية</p>
+          <p style="line-height: 1.8; margin-bottom: 24px; font-size: 14px; color: var(--gray);">
+            Sirr هو تطبيق تواصل اجتماعي عربي يجمع بين الرسائل الفورية ومشاركة المحتوى.
+          </p>
+          <p style="color: var(--gray); font-size: 12px;">صُنع بـ ❤️</p>
+        </div>
+      `);
+    }
+
+    // Initialize
+    loadUserData();
+    applyTranslations();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - المحادثة</title>
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Fixed layout for chat page - prevents keyboard issues */
+    .chat-page {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .chat-header {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 99999 !important;
+      background: var(--card) !important;
+    }
+
+    .chat-messages {
+      position: fixed !important;
+      top: 60px !important;
+      bottom: 70px !important;
+      left: 0 !important;
+      right: 0 !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .chat-input-area {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 99999 !important;
+      background: var(--card) !important;
+      padding-bottom: env(safe-area-inset-bottom) !important;
+    }
+  </style>
+</head>
+<body class="chat-page">
+  <header class="chat-header">
+    <span class="back-btn" onclick="window.location.href='/messages.html'">→</span>
+    <div class="chat-user-avatar" id="chatAvatar" onclick="showUserCard()">😊</div>
+    <div class="chat-user-info" onclick="showUserCard()" style="cursor: pointer;">
+      <div class="chat-user-name" id="chatName">المحادثة</div>
+      <div class="chat-user-status" id="chatStatus">متصل</div>
+    </div>
+    <div class="chat-header-actions">
+      <span class="header-icon" onclick="showChatSettings()">⚙️</span>
+    </div>
+  </header>
+
+  <!-- User Card Bottom Sheet -->
+  <div class="user-card-overlay" id="userCardOverlay" onclick="hideUserCard()">
+    <div class="user-card" onclick="event.stopPropagation()">
+      <div class="user-card-handle"></div>
+      <div class="user-card-header">
+        <div class="user-card-avatar" id="cardAvatar">😊</div>
+        <h2 class="user-card-name" id="cardName">المستخدم</h2>
+        <p class="user-card-bio" id="cardBio"></p>
+      </div>
+      <div class="user-card-stats">
+        <div class="user-card-stat">
+          <div class="user-card-stat-value" id="cardFollowers">0</div>
+          <div class="user-card-stat-label" data-i18n="profile_followers">متابعون</div>
+        </div>
+        <div class="user-card-stat">
+          <div class="user-card-stat-value" id="cardFollowing">0</div>
+          <div class="user-card-stat-label" data-i18n="home_following">متابَعون</div>
+        </div>
+        <div class="user-card-stat">
+          <div class="user-card-stat-value" id="cardVideos">0</div>
+          <div class="user-card-stat-label" data-i18n="profile_videos">فيديوهات</div>
+        </div>
+      </div>
+      <div class="user-card-videos" id="cardVideosSection">
+        <div class="user-card-videos-title" data-i18n="chat_last_videos">آخر الفيديوهات</div>
+        <div class="user-card-videos-grid" id="cardVideosGrid"></div>
+      </div>
+      <div class="user-card-actions">
+        <button class="btn btn-primary" id="cardFollowBtn" onclick="toggleCardFollow()" data-i18n="profile_follow">متابعة</button>
+        <button class="btn btn-secondary" onclick="hideUserCard()" data-i18n="profile_message">رسالة</button>
+      </div>
+      <div class="user-card-secondary-actions">
+        <div class="user-card-secondary-btn" onclick="viewFullProfile()">
+          <span>👤</span>
+          <span data-i18n="chat_view_profile">عرض الملف</span>
+        </div>
+        <div class="user-card-secondary-btn" onclick="shareUserProfile()">
+          <span>↗️</span>
+          <span data-i18n="home_share">مشاركة</span>
+        </div>
+        <div class="user-card-secondary-btn danger" id="blockBtn" onclick="toggleBlock()">
+          <span>🚫</span>
+          <span id="blockBtnText" data-i18n="profile_block">حظر</span>
+        </div>
+        <div class="user-card-secondary-btn danger" onclick="showReportModal()">
+          <span>⚠️</span>
+          <span data-i18n="profile_report">إبلاغ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Preview Before Send -->
+  <div class="image-preview-container" id="imagePreview">
+    <div class="image-preview-header">
+      <span></span>
+      <span class="image-preview-close" onclick="cancelImagePreview()">✕</span>
+    </div>
+    <div class="image-preview-content">
+      <img id="previewImage" src="" alt="">
+    </div>
+    <div class="image-preview-footer">
+      <input type="text" class="image-preview-caption" id="imageCaption" placeholder="أضف تعليقاً...">
+      <button class="image-preview-send" onclick="sendPreviewedImage()">📤</button>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="messages">
+    <div class="typing-indicator" id="typing">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <input type="file" id="fileInput" class="file-input" accept="image/*,video/*,audio/*" onchange="handleFile(this)">
+
+    <div class="chat-input-wrapper" id="inputWrapper">
+      <div class="reply-preview" id="replyPreview">
+        <div class="reply-preview-name" id="replyName"></div>
+        <div class="reply-preview-content" id="replyContent"></div>
+        <span class="reply-preview-close" onclick="cancelReply()">✕</span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: flex-end;">
+        <button class="chat-btn attach-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+        <input type="text" class="chat-input" id="messageInput" data-i18n-placeholder="chat_type_message" placeholder="اكتب رسالة..." onkeypress="handleKeyPress(event)" oninput="handleInput()">
+        <button class="chat-btn record-btn" id="recordBtn" onclick="toggleVoiceRecord()">🎤</button>
+        <button class="chat-btn send-btn" onclick="sendMessage()" style="display: none;" id="sendBtn">➤</button>
+      </div>
+    </div>
+
+    <div class="recording-indicator" id="recordingIndicator">
+      <button class="rec-btn rec-cancel-btn" onclick="cancelVoiceRecord()" title="إلغاء">🗑️</button>
+      <div class="rec-dot"></div>
+      <span class="rec-time" id="recTime">0:00</span>
+      <button class="rec-btn rec-pause-btn" id="recPauseBtn" onclick="togglePauseRecording()" title="إيقاف مؤقت">⏸️</button>
+      <button class="rec-btn rec-stop-btn" id="recStopBtn" onclick="stopAndPreviewRecording()" title="إيقاف">⏹️</button>
+      <button class="rec-btn rec-send-btn" id="recSendBtn" onclick="sendVoiceRecording()" title="إرسال" style="display: none;">➤</button>
+    </div>
+  </div>
+
+  <div class="reactions-picker" id="reactionsPicker"></div>
+  <div class="message-menu" id="messageMenu"></div>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+
+    const params = new URLSearchParams(window.location.search);
+    const roomId = params.get('room');
+    const chatName = params.get('name') || 'المحادثة';
+    const chatEmoji = params.get('emoji') || '😊';
+
+    document.getElementById('chatName').textContent = chatName;
+    document.getElementById('chatAvatar').textContent = chatEmoji;
+
+    const user = getUser();
+    let replyToId = null;
+    let messagesData = [];
+    let isRecording = false;
+    let recordingInterval = null;
+
+    // Handle keyboard visibility on mobile
+    (function handleKeyboard() {
+      const inputArea = document.querySelector('.chat-input-area');
+      const messagesArea = document.querySelector('.chat-messages');
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          const keyboardOffset = window.innerHeight - window.visualViewport.height;
+          if (keyboardOffset > 0) {
+            // Keyboard is open
+            inputArea.style.bottom = keyboardOffset + 'px';
+            messagesArea.style.bottom = (70 + keyboardOffset) + 'px';
+          } else {
+            // Keyboard is closed
+            inputArea.style.bottom = '0px';
+            messagesArea.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
+          }
+          // Scroll to bottom when keyboard opens
+          scrollToBottom();
+        });
+      }
+
+      // Fallback for browsers without visualViewport
+      document.getElementById('messageInput').addEventListener('focus', () => {
+        setTimeout(scrollToBottom, 300);
+      });
+    })();
+
+    // Load messages
+    async function loadMessages() {
+      if (!roomId) {
+        showEmptyState();
+        return;
+      }
+
+      const messages = await api(`/messages/${roomId}`);
+      messagesData = messages || [];
+      renderMessages(messagesData);
+    }
+
+    function showEmptyState() {
+      const container = document.getElementById('messages');
+      const typing = document.getElementById('typing');
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">💬</div>
+          <h3 class="empty-title">ابدأ المحادثة</h3>
+          <p class="empty-text">أرسل رسالة للبدء</p>
+        </div>
+      `;
+      container.appendChild(typing);
+    }
+
+    function renderMessages(messages) {
+      const container = document.getElementById('messages');
+      const typing = document.getElementById('typing');
+
+      if (!messages.length) {
+        showEmptyState();
+        return;
+      }
+
+      container.innerHTML = messages.map(m => renderMessage(m)).join('');
+      container.appendChild(typing);
+      container.scrollTop = container.scrollHeight;
+
+      // Add event listeners for long press
+      container.querySelectorAll('.message-bubble').forEach(bubble => {
+        let pressTimer;
+        const messageId = parseInt(bubble.dataset.id);
+        const isMine = bubble.classList.contains('sent');
+
+        bubble.addEventListener('touchstart', (e) => {
+          pressTimer = setTimeout(() => {
+            const rect = bubble.getBoundingClientRect();
+            showMessageMenu(messageId, isMine, rect.left, rect.top);
+          }, 500);
+        });
+
+        bubble.addEventListener('touchend', () => clearTimeout(pressTimer));
+        bubble.addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+        // Right click for desktop
+        bubble.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          showMessageMenu(messageId, isMine, e.clientX, e.clientY);
+        });
+
+        // Double tap for reactions
+        let lastTap = 0;
+        bubble.addEventListener('touchend', (e) => {
+          const now = Date.now();
+          if (now - lastTap < 300) {
+            const rect = bubble.getBoundingClientRect();
+            showReactionsPicker(messageId, rect.left, rect.top - 50);
+          }
+          lastTap = now;
+        });
+
+        // Double click for desktop
+        bubble.addEventListener('dblclick', (e) => {
+          showReactionsPicker(messageId, e.clientX, e.clientY - 50);
+        });
+      });
+    }
+
+    function renderMessage(m) {
+      const isMine = m.from_user === user?.id;
+      const isDeleted = m.is_deleted;
+
+      let replyHtml = '';
+      if (m.reply_to && m.reply_content) {
+        replyHtml = `
+          <div class="message-reply" onclick="scrollToMessage(${m.reply_to})">
+            <div class="reply-preview-name">${m.reply_user_name || 'مستخدم'}</div>
+            <div class="reply-preview-content">${m.reply_type === 'text' ? escapeHtml(m.reply_content) : '📎 وسائط'}</div>
+          </div>
+        `;
+      }
+
+      let reactionsHtml = '';
+      if (m.reactions && m.reactions.length > 0) {
+        reactionsHtml = `
+          <div class="message-reactions">
+            ${m.reactions.map(r => `
+              <span class="reaction-badge" onclick="addReaction(${m.id}, '${r.emoji}')">
+                ${r.emoji} <span class="count">${r.count}</span>
+              </span>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="message-bubble ${isMine ? 'sent' : 'received'} ${isDeleted ? 'deleted' : ''}" data-id="${m.id}">
+          ${replyHtml}
+          <div class="message-content">${renderMediaContent(m.content, m.type)}</div>
+          <div class="message-time">
+            ${m.expires_at ? '<span class="expires-icon">⏱️</span>' : ''}
+            ${formatMessageTime(m.timestamp)}
+            ${isMine ? `<span class="message-status ${m.is_read ? 'read' : ''}">${m.is_read ? '✓✓' : '✓'}</span>` : ''}
+          </div>
+          ${reactionsHtml}
+        </div>
+      `;
+    }
+
+    function addMessageToUI(message) {
+      const container = document.getElementById('messages');
+      const typing = document.getElementById('typing');
+
+      const empty = container.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const div = document.createElement('div');
+      div.innerHTML = renderMessage(message);
+      const bubble = div.firstElementChild;
+
+      container.insertBefore(bubble, typing);
+      container.scrollTop = container.scrollHeight;
+
+      // Add event listeners
+      const messageId = message.id;
+      const isMine = message.from_user === user?.id;
+
+      let pressTimer;
+      bubble.addEventListener('touchstart', () => {
+        pressTimer = setTimeout(() => {
+          const rect = bubble.getBoundingClientRect();
+          showMessageMenu(messageId, isMine, rect.left, rect.top);
+        }, 500);
+      });
+      bubble.addEventListener('touchend', () => clearTimeout(pressTimer));
+
+      bubble.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        showMessageMenu(messageId, isMine, e.clientX, e.clientY);
+      });
+
+      bubble.addEventListener('dblclick', (e) => {
+        showReactionsPicker(messageId, e.clientX, e.clientY - 50);
+      });
+    }
+
+    function scrollToMessage(messageId) {
+      const bubble = document.querySelector(`.message-bubble[data-id="${messageId}"]`);
+      if (bubble) {
+        bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        bubble.style.animation = 'pulse 0.5s';
+        setTimeout(() => bubble.style.animation = '', 500);
+      }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const content = input.value.trim();
+      if (!content) return;
+
+      input.value = '';
+      updateInputButtons();
+
+      let currentRoom = roomId;
+      if (!currentRoom) {
+        const userId = params.get('user');
+        if (userId) {
+          const result = await api('/rooms', {
+            method: 'POST',
+            body: JSON.stringify({ type: 'private', user_id: parseInt(userId) })
+          });
+          currentRoom = result?.id;
+        }
+      }
+
+      if (!currentRoom) return;
+
+      const message = await api('/messages', {
+        method: 'POST',
+        body: JSON.stringify({
+          room_id: parseInt(currentRoom),
+          content,
+          type: 'text',
+          reply_to: replyToId
+        })
+      });
+
+      if (message) {
+        addMessageToUI(message);
+        cancelReply();
+      }
+    }
+
+    async function handleFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      // Compress images
+      let fileToUpload = file;
+      if (file.type.startsWith('image/')) {
+        fileToUpload = await compressImage(file);
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileToUpload);
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.url) {
+          let type = 'file';
+          if (file.type.startsWith('image/')) type = 'image';
+          else if (file.type.startsWith('video/')) type = 'video';
+          else if (file.type.startsWith('audio/')) type = 'audio';
+
+          const message = await api('/messages', {
+            method: 'POST',
+            body: JSON.stringify({
+              room_id: parseInt(roomId),
+              content: result.url,
+              type,
+              reply_to: replyToId
+            })
+          });
+
+          if (message) {
+            addMessageToUI(message);
+            cancelReply();
+          }
+        }
+      } catch (err) {
+        showToast('خطأ في رفع الملف');
+      }
+
+      input.value = '';
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function handleInput() {
+      updateInputButtons();
+      if (roomId) {
+        sendTypingIndicator(parseInt(roomId));
+      }
+    }
+
+    function updateInputButtons() {
+      const input = document.getElementById('messageInput');
+      const recordBtn = document.getElementById('recordBtn');
+      const sendBtn = document.getElementById('sendBtn');
+
+      if (input.value.trim()) {
+        recordBtn.style.display = 'none';
+        sendBtn.style.display = 'flex';
+      } else {
+        recordBtn.style.display = 'flex';
+        sendBtn.style.display = 'none';
+      }
+    }
+
+    // Voice recording - Enhanced UI
+    let isPaused = false;
+    let recordingSeconds = 0;
+    let pendingAudioBlob = null;
+
+    // Toggle recording on/off with single click
+    function toggleVoiceRecord() {
+      if (isRecording) {
+        // If recording, stop and send
+        sendVoiceRecording();
+      } else {
+        // Start recording
+        startVoiceRecord();
+      }
+    }
+
+    function startVoiceRecord() {
+      isRecording = true;
+      isPaused = false;
+      recordingSeconds = 0;
+      pendingAudioBlob = null;
+
+      const indicator = document.getElementById('recordingIndicator');
+      const wrapper = document.getElementById('inputWrapper');
+      const recordBtn = document.getElementById('recordBtn');
+
+      startRecording().then(success => {
+        if (success) {
+          wrapper.style.display = 'none';
+          indicator.classList.add('show');
+          recordBtn.classList.add('recording');
+
+          // Reset UI
+          document.getElementById('recPauseBtn').textContent = '⏸️';
+          document.getElementById('recStopBtn').style.display = 'flex';
+          document.getElementById('recSendBtn').style.display = 'none';
+          document.getElementById('recTime').textContent = '0:00';
+
+          recordingInterval = setInterval(() => {
+            if (!isPaused) {
+              recordingSeconds++;
+              document.getElementById('recTime').textContent = formatRecordingTime(recordingSeconds * 1000);
+            }
+          }, 1000);
+        }
+      });
+    }
+
+    function togglePauseRecording() {
+      if (!isRecording) return;
+
+      isPaused = !isPaused;
+      const pauseBtn = document.getElementById('recPauseBtn');
+      const recDot = document.querySelector('.recording-indicator .rec-dot');
+
+      if (isPaused) {
+        pauseBtn.textContent = '▶️';
+        recDot.classList.add('paused');
+        if (window.mediaRecorder && window.mediaRecorder.state === 'recording') {
+          window.mediaRecorder.pause();
+        }
+      } else {
+        pauseBtn.textContent = '⏸️';
+        recDot.classList.remove('paused');
+        if (window.mediaRecorder && window.mediaRecorder.state === 'paused') {
+          window.mediaRecorder.resume();
+        }
+      }
+    }
+
+    function stopAndPreviewRecording() {
+      if (!isRecording) return;
+
+      // Stop the recording but keep the UI visible
+      if (recordingInterval) {
+        clearInterval(recordingInterval);
+      }
+
+      // Show send button, hide stop button
+      document.getElementById('recStopBtn').style.display = 'none';
+      document.getElementById('recPauseBtn').style.display = 'none';
+      document.getElementById('recSendBtn').style.display = 'flex';
+
+      // Stop recording and get the blob
+      stopRecordingWithCallback((blob) => {
+        pendingAudioBlob = blob;
+      });
+    }
+
+    function sendVoiceRecording() {
+      if (!pendingAudioBlob) {
+        // If no pending blob, try to stop and send directly
+        stopVoiceRecord();
+        return;
+      }
+
+      // Upload and send the audio
+      uploadAndSendAudio(pendingAudioBlob);
+
+      // Reset UI
+      resetRecordingUI();
+    }
+
+    async function uploadAndSendAudio(blob) {
+      const formData = new FormData();
+      formData.append('file', blob, 'voice_message.webm');
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.url) {
+          const message = await api('/messages', {
+            method: 'POST',
+            body: JSON.stringify({
+              room_id: parseInt(roomId),
+              content: result.url,
+              type: 'audio'
+            })
+          });
+
+          if (message) {
+            addMessageToUI(message);
+          }
+        }
+      } catch (err) {
+        showToast('خطأ في إرسال الرسالة الصوتية');
+      }
+    }
+
+    function stopVoiceRecord() {
+      if (!isRecording) return;
+      isRecording = false;
+      isPaused = false;
+
+      if (recordingInterval) {
+        clearInterval(recordingInterval);
+      }
+
+      stopRecording();
+      resetRecordingUI();
+    }
+
+    function cancelVoiceRecord() {
+      isRecording = false;
+      isPaused = false;
+      pendingAudioBlob = null;
+
+      if (recordingInterval) {
+        clearInterval(recordingInterval);
+      }
+
+      cancelRecording();
+      resetRecordingUI();
+    }
+
+    function resetRecordingUI() {
+      const indicator = document.getElementById('recordingIndicator');
+      const wrapper = document.getElementById('inputWrapper');
+      const recordBtn = document.getElementById('recordBtn');
+
+      indicator.classList.remove('show');
+      wrapper.style.display = 'block';
+      recordBtn.classList.remove('recording');
+
+      // Reset buttons
+      document.getElementById('recPauseBtn').style.display = 'flex';
+      document.getElementById('recStopBtn').style.display = 'flex';
+      document.getElementById('recSendBtn').style.display = 'none';
+      document.querySelector('.recording-indicator .rec-dot').classList.remove('paused');
+    }
+
+    // Send voice message callback
+    window.sendVoiceMessage = async (url) => {
+      const message = await api('/messages', {
+        method: 'POST',
+        body: JSON.stringify({
+          room_id: parseInt(roomId),
+          content: url,
+          type: 'audio'
+        })
+      });
+
+      if (message) {
+        addMessageToUI(message);
+      }
+    };
+
+    // Reply
+    function replyToMessage(messageId) {
+      hideMessageMenu();
+      const msg = messagesData.find(m => m.id === messageId);
+      if (!msg) return;
+
+      replyToId = messageId;
+      document.getElementById('replyPreview').classList.add('show');
+      document.getElementById('replyName').textContent = msg.display_name || 'مستخدم';
+      document.getElementById('replyContent').textContent = msg.type === 'text' ? msg.content : '📎 وسائط';
+      document.getElementById('messageInput').focus();
+    }
+
+    function cancelReply() {
+      replyToId = null;
+      document.getElementById('replyPreview').classList.remove('show');
+    }
+
+    // Copy message
+    function copyMessage(messageId) {
+      hideMessageMenu();
+      const msg = messagesData.find(m => m.id === messageId);
+      if (msg && msg.type === 'text') {
+        navigator.clipboard.writeText(msg.content);
+        showToast('تم نسخ الرسالة');
+      }
+    }
+
+    // Edit message
+    function editMessage(messageId) {
+      hideMessageMenu();
+      const msg = messagesData.find(m => m.id === messageId);
+      if (!msg || msg.type !== 'text') {
+        showToast('لا يمكن تعديل هذه الرسالة');
+        return;
+      }
+
+      showModal('تعديل الرسالة', `
+        <textarea class="input" id="editContent" style="min-height: 100px;">${escapeHtml(msg.content)}</textarea>
+        <button class="btn btn-primary btn-block" style="margin-top: 12px;" onclick="saveEditedMessage(${messageId})">حفظ</button>
+      `);
+    }
+
+    async function saveEditedMessage(messageId) {
+      const content = document.getElementById('editContent').value.trim();
+      if (!content) return;
+
+      const result = await api(`/messages/${messageId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ content })
+      });
+
+      if (result?.success) {
+        hideModal();
+        // Update in UI
+        const bubble = document.querySelector(`.message-bubble[data-id="${messageId}"]`);
+        if (bubble) {
+          const contentEl = bubble.querySelector('.message-content');
+          contentEl.innerHTML = escapeHtml(content) + ' <span class="edited-badge">(تم التعديل)</span>';
+        }
+        // Update in data
+        const msg = messagesData.find(m => m.id === messageId);
+        if (msg) msg.content = content;
+        showToast('تم تعديل الرسالة');
+      }
+    }
+
+    // Delete message
+    async function deleteMessage(messageId, forEveryone) {
+      hideMessageMenu();
+
+      await api(`/messages/${messageId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ for_everyone: forEveryone })
+      });
+
+      if (forEveryone) {
+        const bubble = document.querySelector(`.message-bubble[data-id="${messageId}"]`);
+        if (bubble) {
+          bubble.classList.add('deleted');
+          bubble.querySelector('.message-content').textContent = 'تم حذف هذه الرسالة 🚫';
+        }
+      } else {
+        const bubble = document.querySelector(`.message-bubble[data-id="${messageId}"]`);
+        if (bubble) bubble.remove();
+      }
+
+      showToast('تم حذف الرسالة');
+    }
+
+    // Chat settings
+    function showChatSettings() {
+      showModal(t('chat_settings'), `
+        <div class="settings-list">
+          <div class="settings-item" onclick="showWallpaperPicker()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">🖼️</span>
+              <span>${t('chat_wallpaper') || 'خلفية المحادثة'}</span>
+            </div>
+            <span>←</span>
+          </div>
+          <div class="settings-item" onclick="togglePin()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">📌</span>
+              <span>${t('chat_pin')}</span>
+            </div>
+            <div class="toggle-switch" id="pinToggle"></div>
+          </div>
+          <div class="settings-item" onclick="toggleMute()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">🔇</span>
+              <span>${t('chat_mute')}</span>
+            </div>
+            <div class="toggle-switch" id="muteToggle"></div>
+          </div>
+          <div class="settings-item" onclick="toggleDisappearing()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">⏱️</span>
+              <span>${t('chat_disappearing')}</span>
+            </div>
+            <div class="toggle-switch" id="disappearingToggle"></div>
+          </div>
+          <div class="settings-item" onclick="showSearchMessages()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">🔍</span>
+              <span>${t('chat_search')}</span>
+            </div>
+            <span>←</span>
+          </div>
+          <div class="settings-item" onclick="toggleArchive()">
+            <div class="settings-item-label">
+              <span class="settings-item-icon">📥</span>
+              <span>${t('chat_archive')}</span>
+            </div>
+            <span>←</span>
+          </div>
+        </div>
+      `);
+    }
+
+    async function togglePin() {
+      const result = await api(`/rooms/${roomId}/pin`, { method: 'POST' });
+      const toggle = document.getElementById('pinToggle');
+      toggle.classList.toggle('active', result?.pinned);
+      showToast(result?.pinned ? t('chat_pinned') : t('chat_unpinned'));
+    }
+
+    async function toggleArchive() {
+      const result = await api(`/rooms/${roomId}/archive`, { method: 'POST' });
+      hideModal();
+      showToast(result?.archived ? t('chat_archived') : t('chat_unarchived'));
+      if (result?.archived) {
+        window.location.href = '/messages.html';
+      }
+    }
+
+    function showSearchMessages() {
+      hideModal();
+      showModal(t('chat_search'), `
+        <input type="text" class="input" id="searchInput" placeholder="${t('messages_search_placeholder')}" oninput="searchMessages(this.value)">
+        <div id="searchResults" style="margin-top: 16px; max-height: 300px; overflow-y: auto;"></div>
+      `);
+    }
+
+    async function searchMessages(query) {
+      if (query.length < 2) return;
+      const results = await api(`/rooms/${roomId}/search?q=${encodeURIComponent(query)}`);
+      const container = document.getElementById('searchResults');
+
+      if (!results?.length) {
+        container.innerHTML = `<p style="text-align:center;color:var(--gray);">${t('chat_no_search_results')}</p>`;
+        return;
+      }
+
+      container.innerHTML = results.map(m => `
+        <div class="search-result-item" onclick="hideModal();scrollToMessage(${m.id})">
+          <div class="search-result-name">${m.display_name || m.username}</div>
+          <div class="search-result-content">${escapeHtml(m.content)}</div>
+          <div class="search-result-time">${formatTime(m.timestamp)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleMute() {
+      const result = await api(`/rooms/${roomId}/mute`, { method: 'POST' });
+      const toggle = document.getElementById('muteToggle');
+      toggle.classList.toggle('active', result?.muted);
+      showToast(result?.muted ? t('chat_muted') : t('chat_unmuted'));
+    }
+
+    async function toggleDisappearing() {
+      const toggle = document.getElementById('disappearingToggle');
+      const isActive = toggle.classList.contains('active');
+
+      await api(`/rooms/${roomId}/settings`, {
+        method: 'PUT',
+        body: JSON.stringify({ disappearing_messages: !isActive })
+      });
+
+      toggle.classList.toggle('active');
+      showToast(!isActive ? 'تم تفعيل الرسائل المؤقتة' : 'تم إلغاء الرسائل المؤقتة');
+    }
+
+    // WebSocket
+    connectWebSocket((data) => {
+      if (data.type === 'new_message' && data.message.room_id === parseInt(roomId)) {
+        if (data.message.from_user !== user?.id) {
+          messagesData.push(data.message);
+          addMessageToUI(data.message);
+        }
+      }
+
+      if (data.type === 'typing' && data.room_id === parseInt(roomId) && data.user_id !== user?.id) {
+        document.getElementById('chatStatus').textContent = 'يكتب الآن...';
+        document.getElementById('chatStatus').classList.add('typing');
+
+        clearTimeout(window.typingHideTimeout);
+        window.typingHideTimeout = setTimeout(() => {
+          document.getElementById('chatStatus').textContent = 'متصل';
+          document.getElementById('chatStatus').classList.remove('typing');
+        }, 3000);
+      }
+
+      if (data.type === 'message_deleted' && data.for_everyone) {
+        const bubble = document.querySelector(`.message-bubble[data-id="${data.message_id}"]`);
+        if (bubble) {
+          bubble.classList.add('deleted');
+          bubble.querySelector('.message-content').textContent = 'تم حذف هذه الرسالة 🚫';
+        }
+      }
+
+      if (data.type === 'reaction_update') {
+        const bubble = document.querySelector(`.message-bubble[data-id="${data.message_id}"]`);
+        if (bubble) {
+          let reactionsDiv = bubble.querySelector('.message-reactions');
+          if (!reactionsDiv) {
+            reactionsDiv = document.createElement('div');
+            reactionsDiv.className = 'message-reactions';
+            bubble.appendChild(reactionsDiv);
+          }
+
+          reactionsDiv.innerHTML = data.reactions.map(r => `
+            <span class="reaction-badge" onclick="addReaction(${data.message_id}, '${r.emoji}')">
+              ${r.emoji} <span class="count">${r.count}</span>
+            </span>
+          `).join('');
+        }
+      }
+    });
+
+    // Join room
+    if (roomId) {
+      setTimeout(() => {
+        sendWS({ type: 'join_room', room_id: parseInt(roomId) });
+      }, 500);
+    }
+
+    loadMessages();
+
+    // ===== USER CARD =====
+    let otherUserId = null;
+    let cardUserData = null;
+
+    async function showUserCard() {
+      // Get the other user ID from the room
+      const roomData = await api(`/rooms/${roomId}/info`);
+      if (roomData?.other_user) {
+        otherUserId = roomData.other_user.id;
+      } else {
+        // Try to get from URL params
+        otherUserId = params.get('user');
+      }
+
+      if (!otherUserId) {
+        showToast('لا يمكن تحميل معلومات المستخدم');
+        return;
+      }
+
+      // Fetch user data
+      cardUserData = await api(`/users/${otherUserId}`);
+      if (!cardUserData) {
+        showToast('خطأ في تحميل البيانات');
+        return;
+      }
+
+      // Populate card
+      document.getElementById('cardAvatar').innerHTML = cardUserData.profile_image
+        ? `<img src="${cardUserData.profile_image}" alt="">`
+        : cardUserData.avatar_emoji || '😊';
+      document.getElementById('cardName').textContent = cardUserData.display_name || cardUserData.username;
+      document.getElementById('cardBio').textContent = cardUserData.bio || '';
+      document.getElementById('cardFollowers').textContent = formatNumber(cardUserData.followers_count || 0);
+      document.getElementById('cardFollowing').textContent = formatNumber(cardUserData.following_count || 0);
+      document.getElementById('cardVideos').textContent = cardUserData.videos?.length || 0;
+
+      // Update follow button
+      const followBtn = document.getElementById('cardFollowBtn');
+      if (cardUserData.isFollowing) {
+        followBtn.textContent = 'إلغاء المتابعة';
+        followBtn.classList.remove('btn-primary');
+        followBtn.classList.add('btn-secondary');
+      } else {
+        followBtn.textContent = 'متابعة';
+        followBtn.classList.add('btn-primary');
+        followBtn.classList.remove('btn-secondary');
+      }
+
+      // Show recent videos
+      const videosGrid = document.getElementById('cardVideosGrid');
+      const videosSection = document.getElementById('cardVideosSection');
+
+      if (cardUserData.videos?.length > 0) {
+        videosSection.style.display = 'block';
+        videosGrid.innerHTML = cardUserData.videos.slice(0, 3).map(v => `
+          <div class="user-card-video-item" onclick="viewCardVideo(${v.id})">
+            ${v.thumbnail?.startsWith('/') ? `<img src="${v.thumbnail}" alt="">` : v.thumbnail || '🎬'}
+          </div>
+        `).join('');
+      } else {
+        videosSection.style.display = 'none';
+      }
+
+      // Check if user is blocked
+      await checkIfBlocked();
+
+      // Show the card
+      document.getElementById('userCardOverlay').classList.add('show');
+    }
+
+    function hideUserCard() {
+      document.getElementById('userCardOverlay').classList.remove('show');
+    }
+
+    async function toggleCardFollow() {
+      if (!otherUserId) return;
+
+      const result = await api(`/users/${otherUserId}/follow`, { method: 'POST' });
+      const btn = document.getElementById('cardFollowBtn');
+
+      if (result?.following) {
+        btn.textContent = 'إلغاء المتابعة';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+        cardUserData.followers_count++;
+      } else {
+        btn.textContent = 'متابعة';
+        btn.classList.add('btn-primary');
+        btn.classList.remove('btn-secondary');
+        cardUserData.followers_count--;
+      }
+
+      document.getElementById('cardFollowers').textContent = formatNumber(cardUserData.followers_count);
+    }
+
+    function viewFullProfile() {
+      hideUserCard();
+      window.location.href = `/profile.html?id=${otherUserId}`;
+    }
+
+    function viewCardVideo(videoId) {
+      hideUserCard();
+      window.location.href = `/home.html`;
+    }
+
+    function shareUserProfile() {
+      const url = `${window.location.origin}/profile.html?id=${otherUserId}`;
+      if (navigator.share) {
+        navigator.share({ title: cardUserData?.display_name + ' على Sirr', url });
+      } else {
+        navigator.clipboard.writeText(url);
+        showToast('تم نسخ الرابط');
+      }
+    }
+
+    let isUserBlocked = false;
+
+    async function checkIfBlocked() {
+      const blocked = await api('/users/blocked');
+      if (blocked && Array.isArray(blocked)) {
+        isUserBlocked = blocked.some(u => u.id === otherUserId);
+        updateBlockButton();
+      }
+    }
+
+    function updateBlockButton() {
+      const btnText = document.getElementById('blockBtnText');
+      const btn = document.getElementById('blockBtn');
+      if (isUserBlocked) {
+        btnText.textContent = 'إلغاء الحظر';
+        btn.classList.remove('danger');
+        btn.classList.add('success');
+      } else {
+        btnText.textContent = 'حظر';
+        btn.classList.remove('success');
+        btn.classList.add('danger');
+      }
+    }
+
+    async function toggleBlock() {
+      hideUserCard();
+      if (isUserBlocked) {
+        // Unblock
+        await api(`/users/${otherUserId}/unblock`, { method: 'POST' });
+        isUserBlocked = false;
+        showToast('تم إلغاء الحظر');
+      } else {
+        // Block - show confirmation
+        showModal('حظر المستخدم', `
+          <p style="margin-bottom: 16px;">هل تريد حظر ${cardUserData?.display_name}؟</p>
+          <p style="color: var(--gray); font-size: 14px; margin-bottom: 20px;">لن يتمكن من رؤية ملفك الشخصي أو إرسال رسائل إليك.</p>
+          <div style="display: flex; gap: 12px;">
+            <button class="btn btn-secondary" style="flex:1;" onclick="hideModal()">إلغاء</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="confirmBlock()">حظر</button>
+          </div>
+        `);
+        return;
+      }
+      updateBlockButton();
+    }
+
+    async function confirmBlock() {
+      await api(`/users/${otherUserId}/block`, { method: 'POST' });
+      hideModal();
+      isUserBlocked = true;
+      showToast('تم حظر المستخدم');
+      updateBlockButton();
+    }
+
+    function showReportModal() {
+      hideUserCard();
+      showModal('الإبلاغ عن المستخدم', `
+        <p style="margin-bottom: 16px;">اختر سبب الإبلاغ:</p>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button class="btn btn-secondary" onclick="submitReport('spam')">محتوى مزعج</button>
+          <button class="btn btn-secondary" onclick="submitReport('harassment')">مضايقة أو تنمر</button>
+          <button class="btn btn-secondary" onclick="submitReport('inappropriate')">محتوى غير لائق</button>
+          <button class="btn btn-secondary" onclick="submitReport('fake')">حساب مزيف</button>
+        </div>
+      `);
+    }
+
+    async function submitReport(reason) {
+      await api(`/users/${otherUserId}/report`, {
+        method: 'POST',
+        body: JSON.stringify({ reason })
+      });
+      hideModal();
+      showToast('تم إرسال البلاغ');
+    }
+
+    // ===== IMAGE PREVIEW =====
+    let pendingImageFile = null;
+
+    // Override file handler for preview
+    const originalFileInput = document.getElementById('fileInput');
+    originalFileInput.onchange = async function() {
+      const file = this.files[0];
+      if (!file) return;
+
+      if (file.type.startsWith('image/')) {
+        // Show preview for images
+        pendingImageFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          document.getElementById('previewImage').src = e.target.result;
+          document.getElementById('imagePreview').classList.add('show');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        // Send directly for other files
+        handleFile(this);
+      }
+      this.value = '';
+    };
+
+    function cancelImagePreview() {
+      document.getElementById('imagePreview').classList.remove('show');
+      pendingImageFile = null;
+      document.getElementById('imageCaption').value = '';
+    }
+
+    async function sendPreviewedImage() {
+      if (!pendingImageFile) return;
+
+      const caption = document.getElementById('imageCaption').value;
+
+      // Compress and upload
+      const compressed = await compressImage(pendingImageFile);
+      const formData = new FormData();
+      formData.append('file', compressed);
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.url) {
+          // Send as message
+          const message = await api('/messages', {
+            method: 'POST',
+            body: JSON.stringify({
+              room_id: parseInt(roomId),
+              content: result.url,
+              type: 'image',
+              reply_to: replyToId
+            })
+          });
+
+          if (message) {
+            addMessageToUI(message);
+            cancelReply();
+          }
+
+          // Send caption if exists
+          if (caption.trim()) {
+            const captionMsg = await api('/messages', {
+              method: 'POST',
+              body: JSON.stringify({
+                room_id: parseInt(roomId),
+                content: caption,
+                type: 'text'
+              })
+            });
+            if (captionMsg) {
+              addMessageToUI(captionMsg);
+            }
+          }
+        }
+      } catch (err) {
+        showToast('خطأ في رفع الصورة');
+      }
+
+      cancelImagePreview();
+    }
+
+    // ===== KEYBOARD HANDLING FOR MOBILE =====
+    // Handle virtual keyboard on mobile devices
+    function handleKeyboardVisibility() {
+      const inputArea = document.querySelector('.chat-input-area');
+      const messagesArea = document.getElementById('messages');
+
+      if ('visualViewport' in window) {
+        window.visualViewport.addEventListener('resize', () => {
+          const keyboardHeight = window.innerHeight - window.visualViewport.height;
+
+          if (keyboardHeight > 100) {
+            // Keyboard is open
+            inputArea.style.bottom = keyboardHeight + 'px';
+            messagesArea.style.paddingBottom = (80 + keyboardHeight) + 'px';
+            // Scroll to bottom
+            setTimeout(() => {
+              messagesArea.scrollTop = messagesArea.scrollHeight;
+            }, 100);
+          } else {
+            // Keyboard is closed
+            inputArea.style.bottom = '0';
+            messagesArea.style.paddingBottom = 'calc(80px + env(safe-area-inset-bottom))';
+          }
+        });
+      }
+
+      // Fallback for browsers without visualViewport API
+      const messageInput = document.getElementById('messageInput');
+      messageInput.addEventListener('focus', () => {
+        setTimeout(() => {
+          messagesArea.scrollTop = messagesArea.scrollHeight;
+        }, 300);
+      });
+    }
+
+    handleKeyboardVisibility();
+
+    // Scroll to bottom on load
+    setTimeout(() => {
+      const messagesArea = document.getElementById('messages');
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }, 500);
+
+    // Forward message function
+    async function forwardMessage(messageId) {
+      hideMessageMenu();
+      const msg = messagesData.find(m => m.id === messageId);
+      if (!msg) return;
+
+      const rooms = await api('/rooms');
+      if (!rooms?.length) {
+        showToast('لا توجد محادثات');
+        return;
+      }
+
+      let selectedRoomId = null;
+
+      const roomsList = rooms.map(r => `
+        <div class="forward-item" data-room-id="${r.id}" onclick="selectForwardRoom(this, ${r.id})">
+          <div class="forward-checkbox"></div>
+          <div class="conversation-avatar">${r.avatar_emoji || '💬'}</div>
+          <div class="conversation-info">
+            <div class="conversation-name">${r.name || 'محادثة'}</div>
+          </div>
+        </div>
+      `).join('');
+
+      showModal('إعادة توجيه', `
+        <div class="forward-modal-list">${roomsList}</div>
+        <button class="btn btn-primary btn-block" style="margin-top: 16px;" id="forwardBtn" disabled onclick="executeForward(${messageId})">إرسال</button>
+      `);
+
+      window.selectForwardRoom = (el, roomId) => {
+        document.querySelectorAll('.forward-item').forEach(item => item.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedRoomId = roomId;
+        document.getElementById('forwardBtn').disabled = false;
+      };
+
+      window.executeForward = async (msgId) => {
+        if (!selectedRoomId) return;
+
+        await api('/messages', {
+          method: 'POST',
+          body: JSON.stringify({
+            room_id: selectedRoomId,
+            content: msg.content,
+            type: msg.type
+          })
+        });
+
+        hideModal();
+        showToast('تم إعادة التوجيه');
+      };
+    }
+
+    // ===== CHAT WALLPAPER =====
+    const wallpaperColors = [
+      { name: 'Default', value: 'var(--bg)' },
+      { name: 'Dark Blue', value: '#0f1923' },
+      { name: 'Dark Purple', value: '#1a1625' },
+      { name: 'Dark Green', value: '#0d1f14' },
+      { name: 'Navy', value: '#0a192f' },
+      { name: 'Charcoal', value: '#1a1a2e' }
+    ];
+
+    const wallpaperGradients = [
+      { name: 'Purple Night', value: 'linear-gradient(135deg, #1a1625 0%, #2d1f3d 100%)' },
+      { name: 'Ocean Deep', value: 'linear-gradient(135deg, #0a192f 0%, #0d2137 100%)' },
+      { name: 'Forest', value: 'linear-gradient(135deg, #0d1f14 0%, #1a2f1f 100%)' },
+      { name: 'Sunset', value: 'linear-gradient(135deg, #1f1c2c 0%, #352a3d 100%)' },
+      { name: 'Midnight', value: 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)' }
+    ];
+
+    function showWallpaperPicker() {
+      hideModal();
+
+      const currentWallpaper = localStorage.getItem(`chat_wallpaper_${roomId}`) || '';
+
+      showModal(t('chat_wallpaper') || 'خلفية المحادثة', `
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px; color: var(--gray); font-size: 13px;">${t('chat_wallpaper_colors') || 'ألوان'}</h4>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+            ${wallpaperColors.map(c => `
+              <div onclick="previewWallpaper('${c.value}')"
+                   style="width: 100%; aspect-ratio: 1; border-radius: 12px; background: ${c.value}; cursor: pointer; border: 2px solid ${currentWallpaper === c.value ? 'var(--primary)' : 'var(--border)'};">
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px; color: var(--gray); font-size: 13px;">${t('chat_wallpaper_gradients') || 'تدرجات'}</h4>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+            ${wallpaperGradients.map(g => `
+              <div onclick="previewWallpaper(\`${g.value}\`)"
+                   style="width: 100%; aspect-ratio: 1; border-radius: 12px; background: ${g.value}; cursor: pointer; border: 2px solid var(--border);">
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px; color: var(--gray); font-size: 13px;">${t('chat_wallpaper_image') || 'صورة من الجهاز'}</h4>
+          <input type="file" id="wallpaperInput" accept="image/*" style="display: none;" onchange="handleWallpaperImage(this)">
+          <button class="btn btn-secondary btn-block" onclick="document.getElementById('wallpaperInput').click()">
+            📷 ${t('chat_wallpaper_choose') || 'اختر صورة'}
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 20px;">
+          <button class="btn btn-secondary" style="flex: 1;" onclick="resetWallpaper()">
+            ${t('chat_wallpaper_reset') || 'إعادة تعيين'}
+          </button>
+          <button class="btn btn-primary" style="flex: 1;" onclick="saveWallpaper()">
+            ${t('save') || 'حفظ'}
+          </button>
+        </div>
+      `);
+    }
+
+    let tempWallpaper = null;
+
+    function previewWallpaper(value) {
+      tempWallpaper = value;
+      document.querySelector('.chat-messages').style.background = value;
+    }
+
+    function handleWallpaperImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast(t('file_too_large') || 'الملف كبير جداً');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        tempWallpaper = `url(${e.target.result}) center/cover no-repeat`;
+        document.querySelector('.chat-messages').style.background = tempWallpaper;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveWallpaper() {
+      if (tempWallpaper) {
+        localStorage.setItem(`chat_wallpaper_${roomId}`, tempWallpaper);
+      }
+      hideModal();
+      showToast(t('chat_wallpaper_saved') || 'تم حفظ الخلفية');
+    }
+
+    function resetWallpaper() {
+      localStorage.removeItem(`chat_wallpaper_${roomId}`);
+      tempWallpaper = null;
+      document.querySelector('.chat-messages').style.background = 'var(--bg)';
+      hideModal();
+      showToast(t('chat_wallpaper_reset_done') || 'تم إعادة تعيين الخلفية');
+    }
+
+    // Load saved wallpaper on page load
+    (function loadSavedWallpaper() {
+      const saved = localStorage.getItem(`chat_wallpaper_${roomId}`);
+      if (saved) {
+        document.querySelector('.chat-messages').style.background = saved;
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - القناة</title>
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+    }
+
+    /* ===== HEADER - Fixed position ===== */
+    .channel-header {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 99999 !important;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+      flex-shrink: 0;
+    }
+
+    .header-back {
+      cursor: pointer;
+      font-size: 20px;
+      padding: 4px;
+    }
+
+    .header-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .header-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .header-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .header-name {
+      font-weight: 600;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-subs {
+      font-size: 13px;
+      color: var(--gray);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .header-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .header-btn.muted {
+      color: var(--gray);
+    }
+
+    /* ===== CHAT CONTAINER - Fixed position ===== */
+    .chat-container {
+      position: fixed !important;
+      top: 65px !important;
+      bottom: 70px !important;
+      left: 0 !important;
+      right: 0 !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 50%);
+      padding: 16px;
+    }
+
+    /* ===== POST BUBBLE ===== */
+    .post-bubble {
+      background: var(--card);
+      border-radius: 18px;
+      border-top-right-radius: 4px;
+      margin-bottom: 12px;
+      max-width: 90%;
+      margin-left: auto;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .post-bubble.pinned {
+      border: 2px solid var(--primary);
+    }
+
+    .post-bubble-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px 8px;
+    }
+
+    .bubble-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .bubble-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .bubble-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .bubble-time {
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    .bubble-pinned {
+      font-size: 11px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bubble-menu {
+      padding: 4px 8px;
+      cursor: pointer;
+      color: var(--gray);
+      font-size: 16px;
+    }
+
+    .post-bubble-content {
+      padding: 0 14px 10px;
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .post-bubble-media {
+      width: 100%;
+    }
+
+    .post-bubble-media img,
+    .post-bubble-media video {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    /* ===== POLL IN BUBBLE ===== */
+    .bubble-poll {
+      padding: 8px 14px 10px;
+    }
+
+    .poll-question {
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .poll-option {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      background: var(--hover);
+      border-radius: 8px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .poll-option.voted {
+      border-color: var(--primary);
+    }
+
+    .poll-option-bar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--primary);
+      opacity: 0.2;
+      transition: width 0.3s;
+    }
+
+    .poll-option-text {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      font-size: 14px;
+    }
+
+    .poll-option-percent {
+      position: relative;
+      z-index: 1;
+      font-weight: 600;
+      color: var(--primary);
+      font-size: 13px;
+    }
+
+    .poll-total {
+      text-align: center;
+      color: var(--gray);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    /* ===== BUBBLE FOOTER ===== */
+    .post-bubble-footer {
+      display: flex;
+      align-items: center;
+      padding: 8px 14px 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bubble-stats {
+      display: flex;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .bubble-stat {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    .bubble-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .bubble-action {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s;
+    }
+
+    .bubble-action:hover {
+      background: var(--hover);
+    }
+
+    .bubble-action.liked {
+      color: #E91E63;
+    }
+
+    /* ===== BOTTOM BAR - Fixed position ===== */
+    .bottom-bar {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 99999 !important;
+      padding: 12px 16px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Owner - Publish Bar */
+    .publish-bar {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .publish-input-wrap {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 24px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .publish-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+      resize: none;
+      max-height: 120px;
+      line-height: 1.4;
+    }
+
+    .publish-input::placeholder {
+      color: var(--gray);
+    }
+
+    .publish-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--gray);
+      transition: background 0.2s;
+    }
+
+    .publish-icon:hover {
+      background: var(--hover);
+    }
+
+    .publish-icon.active {
+      color: var(--primary);
+    }
+
+    .publish-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 20px;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .publish-btn:disabled {
+      background: var(--gray);
+      cursor: not-allowed;
+    }
+
+    /* Subscriber - Subscribe Bar */
+    .subscribe-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .subscribe-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--success);
+      font-size: 15px;
+    }
+
+    .subscribe-btn {
+      padding: 12px 48px;
+      border-radius: 24px;
+      background: var(--primary);
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .subscribe-btn.subscribed {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    /* ===== CHANNEL INFO PANEL (Slide Down) ===== */
+    .info-panel-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 500;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+
+    .info-panel-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .info-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      max-height: 85vh;
+      background: var(--bg);
+      z-index: 501;
+      transform: translateY(-100%);
+      transition: transform 0.3s ease-out;
+      overflow-y: auto;
+      border-radius: 0 0 24px 24px;
+    }
+
+    .info-panel.show {
+      transform: translateY(0);
+    }
+
+    .info-panel-cover {
+      height: 140px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark, #4338ca));
+      position: relative;
+    }
+
+    .info-panel-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .info-panel-cover-edit {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .is-owner .info-panel-cover-edit {
+      display: block;
+    }
+
+    .info-panel-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      color: white;
+    }
+
+    .info-panel-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 4px solid var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin: -40px auto 12px;
+      position: relative;
+    }
+
+    .info-panel-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .info-panel-body {
+      padding: 0 20px 20px;
+      text-align: center;
+    }
+
+    .info-panel-name {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .info-panel-desc {
+      color: var(--gray);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .info-panel-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .info-stat {
+      text-align: center;
+      padding: 12px 8px;
+      background: var(--card);
+      border-radius: 12px;
+    }
+
+    .info-stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .info-stat-label {
+      font-size: 11px;
+      color: var(--gray);
+      margin-top: 2px;
+    }
+
+    .info-panel-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .info-action-btn {
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    .info-action-btn.primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .info-action-btn.subscribed {
+      background: var(--success);
+      color: white;
+    }
+
+    /* ===== COMMENTS MODAL ===== */
+    .comments-modal {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+    }
+
+    .comments-modal.show {
+      display: flex;
+    }
+
+    .comments-header {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .comments-header h2 {
+      flex: 1;
+      font-size: 18px;
+    }
+
+    .comments-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .comment-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .comment-body {
+      flex: 1;
+    }
+
+    .comment-author {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .comment-text {
+      font-size: 15px;
+      line-height: 1.5;
+      margin-bottom: 4px;
+    }
+
+    .comment-time {
+      color: var(--gray);
+      font-size: 12px;
+    }
+
+    .comments-input {
+      display: flex;
+      gap: 12px;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .comments-input input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .comments-input button {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* ===== POST MENU ===== */
+    .post-menu {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 16px;
+      z-index: 3000;
+      transform: translateY(100%);
+      transition: transform 0.3s;
+    }
+
+    .post-menu.show {
+      transform: translateY(0);
+    }
+
+    .post-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .post-menu-item:hover {
+      background: var(--hover);
+    }
+
+    .post-menu-item.danger {
+      color: var(--danger);
+    }
+
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 2999;
+      display: none;
+    }
+
+    .menu-overlay.show {
+      display: block;
+    }
+
+    /* ===== PUBLISH OPTIONS ===== */
+    .publish-options {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-radius: 16px 16px 0 0;
+      padding: 16px;
+      margin-bottom: -1px;
+      display: none;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+    }
+
+    .publish-options.show {
+      display: block;
+    }
+
+    .publish-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .publish-tab {
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: var(--hover);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .publish-tab.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .poll-form {
+      display: none;
+    }
+
+    .poll-form.show {
+      display: block;
+    }
+
+    .poll-form input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .poll-option-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .poll-option-row input {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .poll-option-row button {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--danger);
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .add-option-btn {
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--gray);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-posts {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--gray);
+    }
+
+    .empty-posts-icon {
+      font-size: 60px;
+      margin-bottom: 16px;
+    }
+
+    /* ===== LOADING ===== */
+    .loading-posts {
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Hide file input */
+    .file-input {
+      display: none;
+    }
+
+    /* Media preview */
+    .media-preview {
+      display: none;
+      padding: 8px;
+      background: var(--hover);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .media-preview.show {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .media-preview img {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .media-preview-name {
+      flex: 1;
+      font-size: 13px;
+      color: var(--gray);
+    }
+
+    .media-preview-remove {
+      cursor: pointer;
+      color: var(--danger);
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="channel-header">
+    <span class="header-back" onclick="history.back()">&#8594;</span>
+    <div class="header-avatar" id="headerAvatar">&#128226;</div>
+    <div class="header-info" onclick="toggleInfoPanel()">
+      <div class="header-name" id="headerName">&#1575;&#1604;&#1602;&#1606;&#1575;&#1577;</div>
+      <div class="header-subs" id="headerSubs">0 &#1605;&#1588;&#1578;&#1585;&#1603;</div>
+    </div>
+    <div class="header-actions">
+      <div class="header-btn" id="muteBtn" onclick="toggleMute()" title="&#1603;&#1578;&#1605;">&#128276;</div>
+      <div class="header-btn" onclick="shareChannel()" title="&#1605;&#1588;&#1575;&#1585;&#1603;&#1577;">&#8599;&#65039;</div>
+    </div>
+  </div>
+
+  <!-- Chat Container with Posts as Bubbles -->
+  <div class="chat-container" id="chatContainer">
+    <div class="loading-posts">
+      <div class="loading-spinner"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar" id="bottomBar">
+    <!-- Will be filled dynamically based on owner/subscriber -->
+  </div>
+
+  <!-- Info Panel (Slides from top) -->
+  <div class="info-panel-overlay" id="infoPanelOverlay" onclick="toggleInfoPanel()"></div>
+  <div class="info-panel" id="infoPanel">
+    <div class="info-panel-cover" id="infoCover">
+      <span class="info-panel-close" onclick="toggleInfoPanel()">&#10005;</span>
+      <span class="info-panel-cover-edit" onclick="changeCover()">&#128247; &#1578;&#1594;&#1610;&#1610;&#1585; &#1575;&#1604;&#1594;&#1604;&#1575;&#1601;</span>
+    </div>
+    <div class="info-panel-avatar" id="infoAvatar">&#128226;</div>
+    <div class="info-panel-body">
+      <h2 class="info-panel-name" id="infoName">&#1575;&#1587;&#1605; &#1575;&#1604;&#1602;&#1606;&#1575;&#1577;</h2>
+      <p class="info-panel-desc" id="infoDesc">&#1608;&#1589;&#1601; &#1575;&#1604;&#1602;&#1606;&#1575;&#1577;</p>
+      <div class="info-panel-stats" id="infoStats">
+        <div class="info-stat">
+          <div class="info-stat-value" id="statSubs">0</div>
+          <div class="info-stat-label" data-i18n="channel_subscribers">مشترك</div>
+        </div>
+        <div class="info-stat">
+          <div class="info-stat-value" id="statPosts">0</div>
+          <div class="info-stat-label" data-i18n="channel_posts">منشور</div>
+        </div>
+        <div class="info-stat">
+          <div class="info-stat-value" id="statViews">0</div>
+          <div class="info-stat-label" data-i18n="channel_views">مشاهدة</div>
+        </div>
+        <div class="info-stat">
+          <div class="info-stat-value" id="statLikes">0</div>
+          <div class="info-stat-label" data-i18n="channel_likes">إعجاب</div>
+        </div>
+      </div>
+      <div class="info-panel-actions" id="infoActions">
+        <!-- Will be filled dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Comments Modal -->
+  <div class="comments-modal" id="commentsModal">
+    <div class="comments-header">
+      <span style="cursor: pointer; font-size: 20px;" onclick="hideComments()">&#8594;</span>
+      <h2 data-i18n="settings_notif_comments">التعليقات</h2>
+    </div>
+    <div class="comments-list" id="commentsList"></div>
+    <div class="comments-input">
+      <input type="text" id="commentInput" data-i18n="channel_write_comment" placeholder="اكتب تعليقاً..." onkeypress="if(event.key==='Enter')sendComment()">
+      <button onclick="sendComment()">&#10148;</button>
+    </div>
+  </div>
+
+  <!-- Post Menu -->
+  <div class="menu-overlay" id="menuOverlay" onclick="hidePostMenu()"></div>
+  <div class="post-menu" id="postMenu">
+    <div class="post-menu-item" id="menuPin" onclick="pinPost()">
+      <span>📌</span>
+      <span data-i18n="channel_pin_post">تثبيت</span>
+    </div>
+    <div class="post-menu-item" onclick="editPost()">
+      <span>✏️</span>
+      <span data-i18n="edit">تعديل</span>
+    </div>
+    <div class="post-menu-item" onclick="copyPostLink()">
+      <span>🔗</span>
+      <span data-i18n="channel_copy_link">نسخ الرابط</span>
+    </div>
+    <div class="post-menu-item danger" onclick="deletePost()">
+      <span>🗑️</span>
+      <span data-i18n="delete">حذف</span>
+    </div>
+  </div>
+
+  <input type="file" id="mediaInput" class="file-input" accept="image/*,video/*">
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+
+    const params = new URLSearchParams(window.location.search);
+    const channelId = params.get('id');
+    const user = getUser();
+
+    let channel = null;
+    let isOwner = false;
+    let currentPostId = null;
+    let postType = 'text';
+    let selectedMedia = null;
+
+    async function loadChannel() {
+      if (!channelId) {
+        showToast(t('channel_not_found'));
+        window.location.href = '/messages.html';
+        return;
+      }
+
+      channel = await api(`/channels/${channelId}`);
+      if (!channel) {
+        showToast(t('channel_not_found'));
+        window.location.href = '/messages.html';
+        return;
+      }
+
+      isOwner = channel.owner_id === user?.id;
+
+      // Update header
+      document.getElementById('headerAvatar').textContent = channel.avatar_emoji || '📢';
+      document.getElementById('headerName').textContent = channel.name || t('channel_title');
+      document.getElementById('headerSubs').textContent = `${formatNumber(channel.followers_count)} ${t('channel_subscribers')}`;
+
+      // Update mute button
+      if (channel.is_muted) {
+        document.getElementById('muteBtn').textContent = '🔇';
+        document.getElementById('muteBtn').classList.add('muted');
+      }
+
+      // Update info panel
+      updateInfoPanel();
+
+      // Render posts
+      renderPosts();
+
+      // Render bottom bar
+      renderBottomBar();
+
+      // Load stats for info panel
+      loadStats();
+    }
+
+    function updateInfoPanel() {
+      // Cover
+      const coverEl = document.getElementById('infoCover');
+      if (channel.cover_image) {
+        coverEl.innerHTML = `
+          <img src="${channel.cover_image}" alt="">
+          <span class="info-panel-close" onclick="toggleInfoPanel()">✕</span>
+          <span class="info-panel-cover-edit" onclick="changeCover()">📷 تغيير الغلاف</span>
+        `;
+      }
+
+      // Avatar & name
+      document.getElementById('infoAvatar').textContent = channel.avatar_emoji || '📢';
+      document.getElementById('infoName').textContent = channel.name || t('channel_title');
+      document.getElementById('infoDesc').textContent = channel.description || t('channel_no_description');
+      document.getElementById('statSubs').textContent = formatNumber(channel.followers_count);
+      document.getElementById('statPosts').textContent = formatNumber(channel.posts?.length || 0);
+
+      // Actions
+      const actionsEl = document.getElementById('infoActions');
+      if (isOwner) {
+        document.getElementById('infoPanel').classList.add('is-owner');
+        actionsEl.innerHTML = `
+          <button class="info-action-btn" onclick="showSettings()">⚙️ ${t('channel_settings')}</button>
+          <button class="info-action-btn" onclick="showScheduled()">📅 ${t('channel_scheduled')}</button>
+          <button class="info-action-btn" onclick="shareChannel()">↗️ ${t('channel_share')}</button>
+        `;
+      } else {
+        actionsEl.innerHTML = `
+          <button class="info-action-btn ${channel.is_member ? 'subscribed' : 'primary'}" onclick="toggleJoin()">
+            ${channel.is_member ? '✓ ' + t('channel_subscribed') : '+ ' + t('channel_subscribe')}
+          </button>
+          <button class="info-action-btn" onclick="toggleMute()">
+            ${channel.is_muted ? '🔔 ' + t('channel_unmute') : '🔇 ' + t('channel_mute')}
+          </button>
+          <button class="info-action-btn" onclick="shareChannel()">↗️ ${t('channel_share')}</button>
+        `;
+      }
+    }
+
+    async function loadStats() {
+      const stats = await api(`/channels/${channelId}/stats`);
+      if (stats) {
+        document.getElementById('statViews').textContent = formatNumber(stats.totalViews || 0);
+        document.getElementById('statLikes').textContent = formatNumber(stats.totalLikes || 0);
+      }
+    }
+
+    function renderPosts() {
+      const container = document.getElementById('chatContainer');
+      const posts = channel.posts || [];
+
+      if (!posts.length) {
+        container.innerHTML = `
+          <div class="empty-posts">
+            <div class="empty-posts-icon">📝</div>
+            <h3>${t('channel_no_posts')}</h3>
+            <p>${isOwner ? t('channel_start_posting') : t('channel_owner_no_posts')}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = posts.map(p => renderPostBubble(p)).join('');
+
+      // التمرير للأسفل تلقائياً (الأحدث في الأسفل مثل تيليغرام)
+      setTimeout(() => {
+        container.scrollTop = container.scrollHeight;
+      }, 100);
+    }
+
+    function renderPostBubble(p) {
+      const isPinned = p.is_pinned;
+      const pinnedBadge = isPinned ? `<span class="bubble-pinned">📌 ${t('channel_pinned')}</span>` : '';
+
+      let mediaHtml = '';
+      if (p.media_url) {
+        if (p.type === 'video' || p.media_url.match(/\.(mp4|webm|ogg)$/i)) {
+          mediaHtml = `<div class="post-bubble-media"><video src="${p.media_url}" controls playsinline></video></div>`;
+        } else {
+          mediaHtml = `<div class="post-bubble-media"><img src="${p.media_url}" alt="" onclick="viewImage('${p.media_url}')"></div>`;
+        }
+      }
+
+      let pollHtml = '';
+      if (p.type === 'poll' && p.poll) {
+        const poll = p.poll;
+        pollHtml = `
+          <div class="bubble-poll" data-post-id="${p.id}">
+            <div class="poll-question">${escapeHtml(poll.question)}</div>
+            ${poll.options.map((opt, i) => {
+              const voteData = poll.votes?.find(v => v.option_index === i);
+              const voteCount = voteData?.count || 0;
+              const percent = poll.totalVotes > 0 ? Math.round((voteCount / poll.totalVotes) * 100) : 0;
+              const isVoted = poll.userVote === i;
+              return `
+                <div class="poll-option ${isVoted ? 'voted' : ''}" onclick="votePoll(${p.id}, ${i})">
+                  <div class="poll-option-bar" style="width: ${percent}%"></div>
+                  <span class="poll-option-text">${escapeHtml(opt)}</span>
+                  <span class="poll-option-percent">${percent}%</span>
+                </div>
+              `;
+            }).join('')}
+            <div class="poll-total">${poll.totalVotes || 0} ${t('channel_votes')}</div>
+          </div>
+        `;
+      }
+
+      const menuBtn = isOwner ? `<span class="bubble-menu" onclick="showPostMenu(${p.id}, ${isPinned})">⋮</span>` : '';
+      const contentHtml = p.type !== 'poll' && p.content ? `<div class="post-bubble-content">${escapeHtml(p.content)}</div>` : '';
+
+      return `
+        <div class="post-bubble ${isPinned ? 'pinned' : ''}" data-post-id="${p.id}">
+          <div class="post-bubble-header">
+            <div class="bubble-avatar">${channel.avatar_emoji || '📢'}</div>
+            <div class="bubble-meta">
+              <span class="bubble-name">${escapeHtml(channel.name)}</span>
+              ${pinnedBadge}
+              <span class="bubble-time">${formatTime(p.created_at)}</span>
+            </div>
+            ${menuBtn}
+          </div>
+          ${contentHtml}
+          ${mediaHtml}
+          ${pollHtml}
+          <div class="post-bubble-footer">
+            <div class="bubble-stats">
+              <span class="bubble-stat">👁️ ${formatNumber(p.views_count || 0)}</span>
+              <span class="bubble-stat">❤️ ${p.likes_count || 0}</span>
+              <span class="bubble-stat">💬 ${p.comments_count || 0}</span>
+            </div>
+            <div class="bubble-actions">
+              <span class="bubble-action ${p.is_liked ? 'liked' : ''}" onclick="toggleLike(${p.id}, this)">
+                ${p.is_liked ? '❤️' : '🤍'}
+              </span>
+              <span class="bubble-action" onclick="showComments(${p.id})">💬</span>
+              <span class="bubble-action" onclick="sharePost(${p.id})">↗️</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBottomBar() {
+      const bottomBar = document.getElementById('bottomBar');
+
+      if (isOwner) {
+        // Owner - Publish bar
+        bottomBar.innerHTML = `
+          <div class="publish-options" id="publishOptions">
+            <div class="publish-tabs">
+              <span class="publish-tab active" data-type="text" onclick="setPostType('text')">📝 ${t('channel_text')}</span>
+              <span class="publish-tab" data-type="media" onclick="setPostType('media')">📷 ${t('channel_media')}</span>
+              <span class="publish-tab" data-type="poll" onclick="setPostType('poll')">📊 ${t('channel_poll')}</span>
+            </div>
+            <div class="poll-form" id="pollForm">
+              <input type="text" id="pollQuestion" placeholder="${t('channel_poll_question')}">
+              <div id="pollOptions">
+                <div class="poll-option-row">
+                  <input type="text" placeholder="${t('channel_option')} 1" class="poll-opt">
+                </div>
+                <div class="poll-option-row">
+                  <input type="text" placeholder="${t('channel_option')} 2" class="poll-opt">
+                </div>
+              </div>
+              <button class="add-option-btn" onclick="addPollOption()">+ ${t('channel_add_option')}</button>
+            </div>
+          </div>
+          <div class="media-preview" id="mediaPreview">
+            <img id="mediaPreviewImg" src="" alt="">
+            <span class="media-preview-name" id="mediaPreviewName"></span>
+            <span class="media-preview-remove" onclick="removeMedia()">✕</span>
+          </div>
+          <div class="publish-bar">
+            <div class="publish-input-wrap">
+              <textarea class="publish-input" id="publishInput" placeholder="${t('channel_write_post')}" rows="1" oninput="autoGrow(this)"></textarea>
+              <span class="publish-icon" onclick="document.getElementById('mediaInput').click()">📎</span>
+              <span class="publish-icon" id="optionsToggle" onclick="togglePublishOptions()">📊</span>
+            </div>
+            <button class="publish-btn" onclick="createPost()">➤</button>
+          </div>
+        `;
+      } else {
+        // Subscriber - Subscribe bar
+        if (channel.is_member) {
+          bottomBar.innerHTML = `
+            <div class="subscribe-bar">
+              <span class="subscribe-status">✓ ${t('channel_subscribed')}</span>
+            </div>
+          `;
+        } else {
+          bottomBar.innerHTML = `
+            <div class="subscribe-bar">
+              <button class="subscribe-btn" onclick="toggleJoin()">+ ${t('channel_subscribe_to_channel')}</button>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function toggleInfoPanel() {
+      const overlay = document.getElementById('infoPanelOverlay');
+      const panel = document.getElementById('infoPanel');
+      overlay.classList.toggle('show');
+      panel.classList.toggle('show');
+    }
+
+    function togglePublishOptions() {
+      const options = document.getElementById('publishOptions');
+      const toggle = document.getElementById('optionsToggle');
+      options.classList.toggle('show');
+      toggle.classList.toggle('active');
+    }
+
+    function setPostType(type) {
+      postType = type;
+      document.querySelectorAll('.publish-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.type === type);
+      });
+      document.getElementById('pollForm').classList.toggle('show', type === 'poll');
+    }
+
+    function addPollOption() {
+      const container = document.getElementById('pollOptions');
+      const count = container.querySelectorAll('.poll-option-row').length;
+      if (count >= 6) {
+        showToast(t('channel_max_options'));
+        return;
+      }
+      const div = document.createElement('div');
+      div.className = 'poll-option-row';
+      div.innerHTML = `
+        <input type="text" placeholder="${t('channel_option')} ${count + 1}" class="poll-opt">
+        <button onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function autoGrow(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+
+    // Media handling
+    document.getElementById('mediaInput').onchange = function() {
+      const file = this.files[0];
+      if (file) {
+        selectedMedia = file;
+        const preview = document.getElementById('mediaPreview');
+        const previewImg = document.getElementById('mediaPreviewImg');
+        const previewName = document.getElementById('mediaPreviewName');
+
+        if (file.type.startsWith('image/')) {
+          previewImg.src = URL.createObjectURL(file);
+          previewImg.style.display = 'block';
+        } else {
+          previewImg.style.display = 'none';
+        }
+        previewName.textContent = file.name;
+        preview.classList.add('show');
+      }
+    };
+
+    function removeMedia() {
+      selectedMedia = null;
+      document.getElementById('mediaInput').value = '';
+      document.getElementById('mediaPreview').classList.remove('show');
+    }
+
+    async function createPost() {
+      const content = document.getElementById('publishInput').value.trim();
+
+      if (postType === 'poll') {
+        const question = document.getElementById('pollQuestion').value.trim();
+        const options = Array.from(document.querySelectorAll('.poll-opt'))
+          .map(i => i.value.trim())
+          .filter(v => v);
+
+        if (!question) {
+          showToast(t('channel_write_poll_question'));
+          return;
+        }
+        if (options.length < 2) {
+          showToast(t('channel_add_two_options'));
+          return;
+        }
+
+        const result = await api(`/channels/${channelId}/post`, {
+          method: 'POST',
+          body: JSON.stringify({
+            content: question,
+            type: 'poll',
+            poll: { question, options }
+          })
+        });
+
+        if (result?.id) {
+          showToast(t('channel_poll_published'));
+          resetForm();
+          reloadChannel();
+        }
+        return;
+      }
+
+      if (!content && !selectedMedia) {
+        showToast(t('channel_write_or_attach'));
+        return;
+      }
+
+      let media_url = null;
+      let type = 'text';
+
+      if (selectedMedia) {
+        const formData = new FormData();
+        formData.append('file', selectedMedia);
+
+        const uploadResult = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        }).then(r => r.json());
+
+        media_url = uploadResult.url;
+        type = selectedMedia.type.startsWith('video/') ? 'video' : 'image';
+      }
+
+      const result = await api(`/channels/${channelId}/post`, {
+        method: 'POST',
+        body: JSON.stringify({ content, type, media_url })
+      });
+
+      if (result?.id) {
+        showToast(t('channel_published'));
+        resetForm();
+        reloadChannel();
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('publishInput').value = '';
+      document.getElementById('publishInput').style.height = 'auto';
+      if (document.getElementById('pollQuestion')) {
+        document.getElementById('pollQuestion').value = '';
+      }
+      document.querySelectorAll('.poll-opt').forEach(i => i.value = '');
+      removeMedia();
+      document.getElementById('publishOptions').classList.remove('show');
+      document.getElementById('optionsToggle').classList.remove('active');
+      postType = 'text';
+      document.querySelectorAll('.publish-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.type === 'text');
+      });
+      document.getElementById('pollForm').classList.remove('show');
+    }
+
+    async function reloadChannel() {
+      channel = await api(`/channels/${channelId}`);
+      renderPosts();
+      loadStats();
+    }
+
+    async function toggleJoin() {
+      const result = await api(`/channels/${channelId}/join`, { method: 'POST' });
+
+      if (result?.joined !== undefined) {
+        channel.is_member = result.joined ? 1 : null;
+        channel.followers_count += result.joined ? 1 : -1;
+
+        document.getElementById('headerSubs').textContent = `${formatNumber(channel.followers_count)} ${t('channel_subscribers')}`;
+        document.getElementById('statSubs').textContent = formatNumber(channel.followers_count);
+
+        updateInfoPanel();
+        renderBottomBar();
+
+        showToast(result.joined ? t('channel_joined') : t('channel_unsubscribed'));
+      }
+    }
+
+    async function toggleMute() {
+      const muteBtn = document.getElementById('muteBtn');
+      const isMuted = muteBtn.classList.contains('muted');
+
+      const result = await api(`/channels/${channelId}/mute`, {
+        method: 'POST',
+        body: JSON.stringify({ mute: !isMuted })
+      });
+
+      if (result?.muted !== undefined) {
+        channel.is_muted = result.muted ? 1 : 0;
+        if (result.muted) {
+          muteBtn.textContent = '🔇';
+          muteBtn.classList.add('muted');
+          showToast(t('channel_muted'));
+        } else {
+          muteBtn.textContent = '🔔';
+          muteBtn.classList.remove('muted');
+          showToast(t('channel_unmuted'));
+        }
+        updateInfoPanel();
+      }
+    }
+
+    async function toggleLike(postId, element) {
+      const result = await api(`/channels/posts/${postId}/like`, { method: 'POST' });
+
+      if (result?.liked !== undefined) {
+        const bubble = element.closest('.post-bubble');
+        const statEl = bubble.querySelector('.bubble-stat:nth-child(2)');
+
+        if (result.liked) {
+          element.classList.add('liked');
+          element.textContent = '❤️';
+          const count = parseInt(statEl.textContent.replace(/[^0-9]/g, '')) + 1;
+          statEl.textContent = `❤️ ${count}`;
+        } else {
+          element.classList.remove('liked');
+          element.textContent = '🤍';
+          const count = Math.max(0, parseInt(statEl.textContent.replace(/[^0-9]/g, '')) - 1);
+          statEl.textContent = `❤️ ${count}`;
+        }
+      }
+
+      // Track view
+      api(`/channels/posts/${postId}/view`, { method: 'POST' });
+    }
+
+    async function votePoll(postId, optionIndex) {
+      const result = await api(`/channels/polls/${postId}/vote`, {
+        method: 'POST',
+        body: JSON.stringify({ optionIndex })
+      });
+
+      if (result) {
+        reloadChannel();
+      }
+    }
+
+    async function showComments(postId) {
+      currentPostId = postId;
+      document.getElementById('commentsModal').classList.add('show');
+      document.getElementById('commentsList').innerHTML = '<div class="loading-posts"><div class="loading-spinner"></div></div>';
+
+      const comments = await api(`/channels/posts/${postId}/comments`);
+      const list = document.getElementById('commentsList');
+
+      if (!comments?.length) {
+        list.innerHTML = `<p style="text-align: center; color: var(--gray); padding: 40px;">${t('channel_no_comments')}</p>`;
+        return;
+      }
+
+      list.innerHTML = comments.map(c => `
+        <div class="comment-item">
+          <div class="comment-avatar">${c.profile_image ? `<img src="${c.profile_image}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : c.avatar_emoji || '😊'}</div>
+          <div class="comment-body">
+            <div class="comment-author">${escapeHtml(c.display_name)}</div>
+            <div class="comment-text">${escapeHtml(c.content)}</div>
+            <div class="comment-time">${formatTime(c.created_at)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function hideComments() {
+      document.getElementById('commentsModal').classList.remove('show');
+      currentPostId = null;
+    }
+
+    async function sendComment() {
+      const input = document.getElementById('commentInput');
+      const content = input.value.trim();
+      if (!content || !currentPostId) return;
+
+      const result = await api(`/channels/posts/${currentPostId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ content })
+      });
+
+      if (result?.id) {
+        input.value = '';
+        showComments(currentPostId);
+        reloadChannel();
+      }
+    }
+
+    function showPostMenu(postId, isPinned) {
+      currentPostId = postId;
+      document.getElementById('menuOverlay').classList.add('show');
+      document.getElementById('postMenu').classList.add('show');
+      document.getElementById('menuPin').innerHTML = `
+        <span>📌</span>
+        <span>${isPinned ? t('channel_unpin_post') : t('channel_pin_post')}</span>
+      `;
+    }
+
+    function hidePostMenu() {
+      document.getElementById('menuOverlay').classList.remove('show');
+      document.getElementById('postMenu').classList.remove('show');
+      currentPostId = null;
+    }
+
+    async function pinPost() {
+      if (!currentPostId) return;
+      const result = await api(`/channels/posts/${currentPostId}/pin`, { method: 'POST' });
+      if (result) {
+        showToast(result.pinned ? t('channel_post_pinned') : t('channel_post_unpinned'));
+        reloadChannel();
+      }
+      hidePostMenu();
+    }
+
+    async function editPost() {
+      if (!currentPostId) return;
+      const post = channel.posts.find(p => p.id === currentPostId);
+      if (!post) return;
+
+      hidePostMenu();
+      showModal(t('channel_edit_post'), `
+        <textarea class="input textarea" id="editContent" style="min-height: 100px;">${escapeHtml(post.content || '')}</textarea>
+        <button class="btn btn-primary btn-block" style="margin-top: 12px;" onclick="saveEditPost()">${t('save')}</button>
+      `);
+    }
+
+    async function saveEditPost() {
+      const content = document.getElementById('editContent').value;
+      const result = await api(`/channels/posts/${currentPostId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ content })
+      });
+      if (result?.success) {
+        showToast(t('channel_post_updated'));
+        hideModal();
+        reloadChannel();
+      }
+    }
+
+    async function deletePost() {
+      if (!currentPostId) return;
+      hidePostMenu();
+
+      showModal(t('channel_delete_post'), `
+        <p style="margin-bottom: 16px;">${t('channel_confirm_delete')}</p>
+        <div style="display: flex; gap: 12px;">
+          <button class="btn btn-secondary" style="flex:1;" onclick="hideModal()">${t('cancel')}</button>
+          <button class="btn btn-danger" style="flex:1;" onclick="confirmDelete()">${t('channel_delete')}</button>
+        </div>
+      `);
+    }
+
+    async function confirmDelete() {
+      const result = await api(`/channels/posts/${currentPostId}`, { method: 'DELETE' });
+      if (result?.success) {
+        showToast(t('channel_post_deleted'));
+        hideModal();
+        reloadChannel();
+      }
+    }
+
+    function copyPostLink() {
+      const url = `${window.location.origin}/channel.html?id=${channelId}&post=${currentPostId}`;
+      navigator.clipboard.writeText(url);
+      showToast(t('link_copied'));
+      hidePostMenu();
+    }
+
+    function shareChannel() {
+      const url = `${window.location.origin}/channel.html?id=${channelId}`;
+      if (navigator.share) {
+        navigator.share({
+          title: channel?.name || t('channel_title'),
+          text: channel?.description || '',
+          url
+        });
+      } else {
+        navigator.clipboard.writeText(url);
+        showToast(t('channel_link_copied'));
+      }
+    }
+
+    function sharePost(postId) {
+      const url = `${window.location.origin}/channel.html?id=${channelId}&post=${postId}`;
+      if (navigator.share) {
+        navigator.share({ title: `${t('channel_post_from')} ${channel?.name}`, url });
+      } else {
+        navigator.clipboard.writeText(url);
+        showToast(t('channel_post_link_copied'));
+      }
+    }
+
+    async function changeCover() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const uploadResult = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        }).then(r => r.json());
+
+        if (uploadResult.url) {
+          await api(`/channels/${channelId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ cover_image: uploadResult.url })
+          });
+          showToast(t('channel_cover_updated'));
+          loadChannel();
+        }
+      };
+      input.click();
+    }
+
+    function showScheduled() {
+      showToast(t('coming_soon'));
+    }
+
+    function showSettings() {
+      showToast(t('coming_soon'));
+    }
+
+    function viewImage(url) {
+      showModal('', `<img src="${url}" style="max-width: 100%; border-radius: 12px;">`);
+    }
+
+    // WebSocket for real-time posts
+    connectWebSocket((data) => {
+      if (data.type === 'notification' && data.notificationType === 'channel_post') {
+        reloadChannel();
+      }
+    });
+
+    // Handle keyboard visibility on mobile
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        const offset = window.innerHeight - window.visualViewport.height;
+        const bottomBar = document.querySelector('.bottom-bar');
+        const chatContainer = document.querySelector('.chat-container');
+        if (bottomBar) {
+          bottomBar.style.bottom = offset + 'px';
+        }
+        if (chatContainer && offset > 0) {
+          chatContainer.style.bottom = (70 + offset) + 'px';
+        } else if (chatContainer) {
+          chatContainer.style.bottom = '70px';
+        }
+      });
+    }
+
+    loadChannel();
+  </script>
+</body>
+</html>

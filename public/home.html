@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <title>Sirr - الرئيسية</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo">Sirr</div>
+    <div class="header-icons">
+      <span class="header-icon" onclick="window.location.href='/explore.html'">🔍</span>
+      <span class="header-icon" onclick="window.location.href='/notifications.html'">
+        🔔
+        <span class="badge" id="notifBadge" style="display: none;">0</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Stories -->
+  <div class="stories-container" id="stories"></div>
+
+  <!-- Feed Tabs -->
+  <div class="feed-tabs">
+    <div class="feed-tab active" data-tab="foryou" data-i18n="home_for_you">لك</div>
+    <div class="feed-tab" data-tab="following" data-i18n="home_following">متابَعون</div>
+    <div class="feed-tab" data-tab="channels" data-i18n="home_channels">قنوات</div>
+  </div>
+
+  <!-- Video Feed -->
+  <div class="video-feed" id="videoFeed"></div>
+
+  <!-- Channels Feed -->
+  <div class="video-feed" id="channelsFeed" style="display: none;"></div>
+
+  <div class="video-player-modal" id="videoPlayer">
+    <div class="video-player-header">
+      <span></span>
+      <span class="video-player-close" onclick="closeVideoPlayer()">✕</span>
+    </div>
+    <div class="video-player-content">
+      <video id="playerVideo" controls playsinline></video>
+    </div>
+    <div class="video-player-info">
+      <div class="video-player-title" id="playerTitle"></div>
+      <div class="video-player-meta" id="playerMeta"></div>
+      <div class="video-actions" style="border: none; padding-top: 16px;">
+        <div class="video-action" id="playerLike" onclick="toggleVideoLike()">
+          <span>❤️</span>
+          <span id="playerLikes">0</span>
+        </div>
+        <div class="video-action" onclick="showVideoComments()">
+          <span>💬</span>
+          <span id="playerComments" data-i18n="home_comment">تعليق</span>
+        </div>
+        <div class="video-action" id="playerBookmark" onclick="toggleVideoBookmark()">
+          <span>🔖</span>
+          <span data-i18n="home_save">حفظ</span>
+        </div>
+        <div class="video-action" onclick="shareVideo()">
+          <span>↗️</span>
+          <span data-i18n="home_share">مشاركة</span>
+        </div>
+      </div>
+    </div>
+    <div class="video-comments-section" id="commentsSection">
+      <div class="comments-header">
+        <h3 data-i18n="settings_notif_comments">التعليقات</h3>
+        <span onclick="hideComments()">✕</span>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comments-input">
+        <input type="text" id="commentInput" data-i18n="home_add_comment" placeholder="أضف تعليقاً...">
+        <button onclick="postComment()" data-i18n="send">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Viewer Modal -->
+  <div class="story-viewer" id="storyViewer">
+    <div class="story-progress" id="storyProgress"></div>
+    <div class="story-header">
+      <div class="story-user-info">
+        <div class="story-user-avatar" id="storyUserAvatar"></div>
+        <div>
+          <div class="story-user-name" id="storyUserName"></div>
+          <div class="story-time" id="storyTime"></div>
+        </div>
+      </div>
+      <span class="story-close" onclick="closeStoryViewer()">✕</span>
+    </div>
+    <div class="story-content" id="storyContent"></div>
+    <div class="story-footer">
+      <div class="story-views" id="storyViews">👁️ 0</div>
+    </div>
+    <div class="story-nav story-prev" onclick="prevStory()"></div>
+    <div class="story-nav story-next" onclick="nextStory()"></div>
+  </div>
+
+  <style>
+    /* Story Viewer */
+    .story-viewer {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 3000;
+      display: none;
+      flex-direction: column;
+    }
+    .story-viewer.show { display: flex; }
+    .story-progress { display: flex; gap: 4px; padding: 12px 16px; }
+    .story-progress-bar { flex: 1; height: 3px; background: rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; }
+    .story-progress-fill { height: 100%; background: #fff; width: 0%; }
+    .story-header { display: flex; align-items: center; padding: 12px 16px; }
+    .story-user-info { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .story-user-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .story-user-name { color: #fff; font-weight: 600; }
+    .story-time { color: rgba(255,255,255,0.6); font-size: 12px; }
+    .story-close { color: #fff; font-size: 28px; cursor: pointer; padding: 8px; }
+    .story-content { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .story-content img, .story-content video { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .story-content .story-text { color: #fff; font-size: 24px; text-align: center; padding: 20px; line-height: 1.6; }
+    .story-footer { padding: 16px; text-align: center; }
+    .story-views { color: rgba(255,255,255,0.8); font-size: 14px; }
+    .story-nav { position: absolute; top: 80px; bottom: 80px; width: 25%; cursor: pointer; z-index: 10; }
+    .story-prev { right: 0; }
+    .story-next { left: 0; }
+    /* Story Add Modal */
+    .story-type-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .story-type-tab { flex: 1; padding: 12px; text-align: center; background: var(--hover); border-radius: 12px; cursor: pointer; }
+    .story-type-tab.active { background: var(--primary); color: white; }
+    #storyMediaPreview { margin-top: 12px; text-align: center; }
+    #storyMediaPreview img, #storyMediaPreview video { max-width: 100%; max-height: 200px; border-radius: 12px; }
+  </style>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+    renderBottomNav('home');
+
+    const user = getUser();
+    let currentVideoId = null;
+    let currentVideoLiked = false;
+    let page = 1;
+    const limit = 20;
+
+    // Story variables
+    let storiesData = [];
+    let currentUserStories = [];
+    let currentStoryIndex = 0;
+    let storyTimer = null;
+    let storyType = 'text';
+    let storyMediaFile = null;
+
+    // Update notification badge
+    async function updateNotifBadge() {
+      const result = await api('/notifications');
+      if (result?.unreadCount > 0) {
+        document.getElementById('notifBadge').textContent = result.unreadCount;
+        document.getElementById('notifBadge').style.display = 'flex';
+      }
+    }
+
+    // Load stories
+    async function loadStories() {
+      const stories = await api('/stories');
+      storiesData = stories || [];
+      const container = document.getElementById('stories');
+
+      let html = `
+        <div class="story-item" onclick="addStory()">
+          <div class="story-avatar no-story">
+            ${user?.avatar_emoji || '😊'}
+            <span class="add-story">+</span>
+          </div>
+          <span class="story-name">قصتي</span>
+        </div>
+      `;
+
+      storiesData.forEach(s => {
+        html += `
+          <div class="story-item" onclick="viewStory(${s.user_id})">
+            <div class="story-avatar">${s.avatar_emoji || '😊'}</div>
+            <span class="story-name">${s.display_name || 'مستخدم'}</span>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // Load videos
+    async function loadVideos(append = false) {
+      const feed = document.getElementById('videoFeed');
+
+      if (!append) {
+        showSkeleton(feed, 'video', 3);
+      }
+
+      const videos = await api(`/videos?page=${page}&limit=${limit}`);
+
+      if (!videos?.length) {
+        if (!append) {
+          feed.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📹</div>
+              <h3 class="empty-title">${t('home_no_videos')}</h3>
+              <p class="empty-text">${t('home_no_videos_desc')}</p>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      const html = videos.map(v => `
+        <div class="video-card" data-video-id="${v.id}" data-filename="${escapeHtml(v.filename || '')}" data-title="${escapeHtml(v.title || '')}" data-views="${v.views || 0}" data-likes="${v.likes || 0}" data-is-liked="${v.is_liked ? 'true' : 'false'}">
+          <div class="video-thumbnail" onclick="playVideoFromCard(this.parentElement)">
+            ${v.thumbnail?.startsWith('/') ? `<img src="${v.thumbnail}" alt="" loading="lazy">` : v.thumbnail || '🎬'}
+            <div class="play-btn">▶</div>
+            <span class="video-duration">${getRandomDuration()}</span>
+          </div>
+          <div class="video-info">
+            <div class="video-header">
+              <div class="video-channel-avatar" onclick="viewProfile(${v.user_id})">${v.avatar_emoji}</div>
+              <div class="video-details">
+                <div class="video-title">${escapeHtml(v.title)}</div>
+                <div class="video-meta">
+                  <span onclick="viewProfile(${v.user_id})">${escapeHtml(v.display_name)}</span>
+                  <span>•</span>
+                  <span>${formatNumber(v.views)} ${t('home_views')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="video-actions">
+            <div class="video-action ${v.is_liked ? 'liked' : ''}" data-video-id="${v.id}" onclick="likeVideoFromBtn(this)">
+              <span>${v.is_liked ? '❤️' : '🤍'}</span>
+              <span class="like-count">${formatNumber(v.likes)}</span>
+            </div>
+            <div class="video-action">
+              <span>💬</span>
+              <span>${t('home_comment')}</span>
+            </div>
+            <div class="video-action" data-video-id="${v.id}" data-title="${escapeHtml(v.title || '')}" onclick="shareVideoFromBtn(this)">
+              <span>↗️</span>
+              <span>${t('home_share')}</span>
+            </div>
+            <div class="video-action">
+              <span>🔖</span>
+              <span>${t('home_save')}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      if (append) {
+        feed.innerHTML += html;
+      } else {
+        feed.innerHTML = html;
+      }
+
+      initLazyLoading();
+    }
+
+    function getRandomDuration() {
+      const mins = Math.floor(Math.random() * 15) + 1;
+      const secs = Math.floor(Math.random() * 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function playVideoFromCard(card) {
+      const id = parseInt(card.dataset.videoId);
+      const filename = card.dataset.filename;
+      const title = card.dataset.title;
+      const views = parseInt(card.dataset.views) || 0;
+      const likes = parseInt(card.dataset.likes) || 0;
+      const isLiked = card.dataset.isLiked === 'true';
+      playVideo(id, filename, title, views, likes, isLiked);
+    }
+
+    function likeVideoFromBtn(btn) {
+      const videoId = parseInt(btn.dataset.videoId);
+      likeVideo(videoId, btn);
+    }
+
+    function shareVideoFromBtn(btn) {
+      const videoId = parseInt(btn.dataset.videoId);
+      const title = btn.dataset.title;
+      shareVideoCard(videoId, title);
+    }
+
+    function addStory() {
+      storyType = 'text';
+      storyMediaFile = null;
+      showModal(t('home_add_story'), `
+        <div class="story-type-tabs">
+          <span class="story-type-tab active" data-type="text" onclick="setStoryType('text')">📝 ${t('home_story_text')}</span>
+          <span class="story-type-tab" data-type="image" onclick="setStoryType('image')">📷 ${t('home_story_image')}</span>
+          <span class="story-type-tab" data-type="video" onclick="setStoryType('video')">🎬 ${t('home_story_video')}</span>
+        </div>
+        <div id="storyTextInput">
+          <textarea class="input textarea" id="storyText" placeholder="${t('home_story_placeholder')}" style="min-height: 100px;"></textarea>
+        </div>
+        <div id="storyMediaInput" style="display:none; text-align: center;">
+          <label class="btn btn-secondary" style="cursor: pointer; display: inline-block;">
+            📁 ${t('home_choose_file')}
+            <input type="file" id="storyFile" accept="image/*,video/*" onchange="previewStoryMedia()" style="display: none;">
+          </label>
+          <div id="storyMediaPreview"></div>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top: 16px;" onclick="submitStory()">${t('home_publish_story')}</button>
+      `);
+    }
+
+    function setStoryType(type) {
+      storyType = type;
+      document.querySelectorAll('.story-type-tab').forEach(t =>
+        t.classList.toggle('active', t.dataset.type === type));
+      document.getElementById('storyTextInput').style.display = type === 'text' ? 'block' : 'none';
+      document.getElementById('storyMediaInput').style.display = type !== 'text' ? 'block' : 'none';
+    }
+
+    function previewStoryMedia() {
+      const file = document.getElementById('storyFile').files[0];
+      if (!file) return;
+      storyMediaFile = file;
+      const preview = document.getElementById('storyMediaPreview');
+      if (file.type.startsWith('image/')) {
+        preview.innerHTML = `<img src="${URL.createObjectURL(file)}">`;
+      } else {
+        preview.innerHTML = `<video src="${URL.createObjectURL(file)}" controls></video>`;
+      }
+    }
+
+    async function submitStory() {
+      let content = '';
+      let media_url = null;
+      let type = storyType;
+
+      if (storyType === 'text') {
+        content = document.getElementById('storyText')?.value || '';
+        if (!content.trim()) {
+          showToast(t('home_write_story'));
+          return;
+        }
+      } else {
+        if (!storyMediaFile) {
+          showToast(t('home_choose_file'));
+          return;
+        }
+        // رفع الملف
+        const formData = new FormData();
+        formData.append('file', storyMediaFile);
+        const uploadResult = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+          body: formData
+        }).then(r => r.json());
+
+        if (!uploadResult.url) {
+          showToast(t('home_file_upload_failed'));
+          return;
+        }
+        media_url = uploadResult.url;
+        type = storyMediaFile.type.startsWith('video/') ? 'video' : 'image';
+      }
+
+      await api('/stories', {
+        method: 'POST',
+        body: JSON.stringify({ content, type, media_url })
+      });
+
+      hideModal();
+      showToast(t('home_story_published'));
+      loadStories();
+      storyMediaFile = null;
+    }
+
+    function viewStory(userId) {
+      const userGroup = storiesData.find(g => g.user_id === userId);
+      if (!userGroup || !userGroup.stories?.length) {
+        showToast(t('home_no_stories'));
+        return;
+      }
+
+      currentUserStories = userGroup.stories;
+      currentStoryIndex = 0;
+
+      document.getElementById('storyViewer').classList.add('show');
+      showCurrentStory();
+    }
+
+    function showCurrentStory() {
+      const story = currentUserStories[currentStoryIndex];
+      if (!story) {
+        closeStoryViewer();
+        return;
+      }
+
+      // Progress bars
+      const progressContainer = document.getElementById('storyProgress');
+      progressContainer.innerHTML = currentUserStories.map((_, i) => `
+        <div class="story-progress-bar">
+          <div class="story-progress-fill" style="width: ${i < currentStoryIndex ? '100%' : '0%'}"></div>
+        </div>
+      `).join('');
+
+      // User info
+      document.getElementById('storyUserAvatar').textContent = story.avatar_emoji || '😊';
+      document.getElementById('storyUserName').textContent = story.display_name || 'مستخدم';
+      document.getElementById('storyTime').textContent = formatTime(story.created_at);
+      document.getElementById('storyViews').textContent = `👁️ ${story.views || 0}`;
+
+      // Content
+      const contentEl = document.getElementById('storyContent');
+      if (story.type === 'video' && story.media_url) {
+        contentEl.innerHTML = `<video src="${story.media_url}" autoplay playsinline></video>`;
+        const video = contentEl.querySelector('video');
+        video.onended = () => nextStory();
+      } else if (story.media_url) {
+        contentEl.innerHTML = `<img src="${story.media_url}" alt="">`;
+      } else {
+        contentEl.innerHTML = `<div class="story-text">${escapeHtml(story.content || '')}</div>`;
+      }
+
+      // Record view
+      api(`/stories/${story.id}/view`, { method: 'POST' });
+
+      // Start timer (not for videos)
+      if (story.type !== 'video') {
+        startStoryTimer();
+      }
+    }
+
+    function startStoryTimer() {
+      clearInterval(storyTimer);
+      const progressFills = document.querySelectorAll('.story-progress-fill');
+      const progressFill = progressFills[currentStoryIndex];
+      if (!progressFill) return;
+
+      let progress = 0;
+      const duration = 5000; // 5 seconds
+
+      storyTimer = setInterval(() => {
+        progress += 100;
+        progressFill.style.width = (progress / duration * 100) + '%';
+        if (progress >= duration) {
+          nextStory();
+        }
+      }, 100);
+    }
+
+    function nextStory() {
+      clearInterval(storyTimer);
+      currentStoryIndex++;
+      if (currentStoryIndex >= currentUserStories.length) {
+        closeStoryViewer();
+      } else {
+        showCurrentStory();
+      }
+    }
+
+    function prevStory() {
+      clearInterval(storyTimer);
+      currentStoryIndex = Math.max(0, currentStoryIndex - 1);
+      showCurrentStory();
+    }
+
+    function closeStoryViewer() {
+      clearInterval(storyTimer);
+      document.getElementById('storyViewer').classList.remove('show');
+      const video = document.querySelector('#storyContent video');
+      if (video) video.pause();
+      currentUserStories = [];
+      currentStoryIndex = 0;
+    }
+
+    function viewProfile(userId) {
+      window.location.href = `/profile.html?id=${userId}`;
+    }
+
+    async function likeVideo(videoId, element) {
+      if (!videoId) return;
+      const result = await api(`/videos/${videoId}/like`, { method: 'POST' });
+
+      const icon = element.querySelector('span:first-child');
+      const count = element.querySelector('.like-count');
+      let currentCount = parseInt(count.textContent.replace(/[^\d]/g, '')) || 0;
+
+      if (result?.liked) {
+        element.classList.add('liked');
+        icon.textContent = '❤️';
+        currentCount++;
+      } else {
+        element.classList.remove('liked');
+        icon.textContent = '🤍';
+        currentCount = Math.max(0, currentCount - 1);
+      }
+
+      count.textContent = formatNumber(currentCount);
+    }
+
+    function shareVideoCard(videoId, title) {
+      const url = `${window.location.origin}/video/${videoId}`;
+      if (navigator.share) {
+        navigator.share({ title, url });
+      } else {
+        navigator.clipboard.writeText(url);
+        showToast('تم نسخ الرابط');
+      }
+    }
+
+    function playVideo(id, filename, title, views, likes, isLiked) {
+      currentVideoId = id;
+      currentVideoLiked = isLiked;
+
+      const modal = document.getElementById('videoPlayer');
+      const video = document.getElementById('playerVideo');
+
+      video.src = `/uploads/${filename}`;
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('playerMeta').textContent = `${formatNumber(views)} مشاهدة`;
+      document.getElementById('playerLikes').textContent = formatNumber(likes);
+
+      const likeBtn = document.getElementById('playerLike');
+      if (isLiked) {
+        likeBtn.classList.add('liked');
+      } else {
+        likeBtn.classList.remove('liked');
+      }
+
+      modal.classList.add('show');
+      video.play();
+
+      // Increment views
+      api(`/videos/${id}`);
+    }
+
+    function closeVideoPlayer() {
+      const modal = document.getElementById('videoPlayer');
+      const video = document.getElementById('playerVideo');
+
+      video.pause();
+      video.src = '';
+      modal.classList.remove('show');
+      currentVideoId = null;
+    }
+
+    async function toggleVideoLike() {
+      if (!currentVideoId) return;
+
+      const result = await api(`/videos/${currentVideoId}/like`, { method: 'POST' });
+
+      const likeBtn = document.getElementById('playerLike');
+      const likesSpan = document.getElementById('playerLikes');
+      let currentLikes = parseInt(likesSpan.textContent.replace(/[^\d]/g, '')) || 0;
+
+      if (result?.liked) {
+        likeBtn.classList.add('liked');
+        currentLikes++;
+        currentVideoLiked = true;
+      } else {
+        likeBtn.classList.remove('liked');
+        currentLikes = Math.max(0, currentLikes - 1);
+        currentVideoLiked = false;
+      }
+
+      likesSpan.textContent = formatNumber(currentLikes);
+    }
+
+    function shareVideo() {
+      if (!currentVideoId) return;
+      const title = document.getElementById('playerTitle').textContent;
+      shareVideoCard(currentVideoId, title);
+    }
+
+    async function showVideoComments() {
+      if (!currentVideoId) return;
+
+      const section = document.getElementById('commentsSection');
+      section.classList.add('show');
+
+      const comments = await api(`/videos/${currentVideoId}/comments`);
+      const list = document.getElementById('commentsList');
+
+      if (!comments?.length) {
+        list.innerHTML = `<p style="text-align:center;color:var(--gray);padding:20px;">${t('home_no_comments')}</p>`;
+      } else {
+        list.innerHTML = comments.map(c => `
+          <div class="comment-item">
+            <div class="comment-avatar">${c.avatar_emoji || '😊'}</div>
+            <div class="comment-content">
+              <div class="comment-name">${escapeHtml(c.display_name || c.username)}</div>
+              <div class="comment-text">${escapeHtml(c.content)}</div>
+              <div class="comment-time">${formatTime(c.created_at)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function hideComments() {
+      document.getElementById('commentsSection').classList.remove('show');
+    }
+
+    async function postComment() {
+      if (!currentVideoId) return;
+      const input = document.getElementById('commentInput');
+      const content = input.value.trim();
+      if (!content) return;
+
+      const result = await api(`/videos/${currentVideoId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ content })
+      });
+
+      if (result) {
+        input.value = '';
+        showVideoComments(); // Reload comments
+        showToast(t('home_comment_added'));
+      }
+    }
+
+    async function toggleVideoBookmark() {
+      if (!currentVideoId) return;
+
+      const result = await api(`/videos/${currentVideoId}/bookmark`, { method: 'POST' });
+      const btn = document.getElementById('playerBookmark');
+
+      if (result?.bookmarked) {
+        btn.classList.add('bookmarked');
+        showToast(t('home_video_saved'));
+      } else {
+        btn.classList.remove('bookmarked');
+        showToast(t('home_video_unsaved'));
+      }
+    }
+
+    let currentFeedTab = 'foryou';
+
+    // Tab switching
+    document.querySelectorAll('.feed-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.feed-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFeedTab = tab.dataset.tab;
+
+        // Toggle feeds visibility
+        document.getElementById('videoFeed').style.display = currentFeedTab === 'channels' ? 'none' : 'flex';
+        document.getElementById('channelsFeed').style.display = currentFeedTab === 'channels' ? 'flex' : 'none';
+
+        if (currentFeedTab === 'channels') {
+          loadChannelsFeed();
+        } else if (currentFeedTab === 'following') {
+          loadFollowingVideos();
+        } else {
+          loadVideos();
+        }
+      });
+    });
+
+    async function loadChannelsFeed() {
+      const feed = document.getElementById('channelsFeed');
+      showSkeleton(feed, 'list', 3);
+
+      const result = await api('/feed');
+      const posts = result?.channelPosts || [];
+
+      if (!posts.length) {
+        feed.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📢</div>
+            <h3 class="empty-title">لا توجد منشورات</h3>
+            <p class="empty-text">اشترك في قنوات لرؤية منشوراتها هنا</p>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = posts.map(p => `
+        <div class="channel-post" style="margin: 0 16px 12px;" onclick="viewChannel(${p.channel_id})">
+          <div class="channel-post-header">
+            <div class="channel-post-avatar">${p.channel_emoji || '📢'}</div>
+            <div class="channel-post-info">
+              <div class="channel-post-name">${escapeHtml(p.channel_name)}</div>
+              <div class="channel-post-time">${formatTime(p.created_at)}</div>
+            </div>
+          </div>
+          <div class="channel-post-content">${p.type === 'text' ? escapeHtml(p.content) : ''}${p.media_url ? renderMediaContent(p.media_url, p.type) : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadFollowingVideos() {
+      const feed = document.getElementById('videoFeed');
+      showSkeleton(feed, 'video', 3);
+
+      const result = await api('/feed');
+      const videos = result?.videos || [];
+
+      if (!videos.length) {
+        feed.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <h3 class="empty-title">لا توجد فيديوهات</h3>
+            <p class="empty-text">تابع مستخدمين لرؤية فيديوهاتهم هنا</p>
+          </div>
+        `;
+        return;
+      }
+
+      const html = videos.map(v => `
+        <div class="video-card" data-video-id="${v.id}" data-filename="${escapeHtml(v.filename || '')}" data-title="${escapeHtml(v.title || '')}" data-views="${v.views || 0}" data-likes="${v.likes || 0}" data-is-liked="${v.is_liked ? 'true' : 'false'}">
+          <div class="video-thumbnail" onclick="playVideoFromCard(this.parentElement)">
+            ${v.thumbnail?.startsWith('/') ? `<img src="${v.thumbnail}" alt="" loading="lazy">` : v.thumbnail || '🎬'}
+            <div class="play-btn">▶</div>
+            <span class="video-duration">${getRandomDuration()}</span>
+          </div>
+          <div class="video-info">
+            <div class="video-header">
+              <div class="video-channel-avatar" onclick="viewProfile(${v.user_id})">${v.avatar_emoji}</div>
+              <div class="video-details">
+                <div class="video-title">${escapeHtml(v.title)}</div>
+                <div class="video-meta">
+                  <span onclick="viewProfile(${v.user_id})">${escapeHtml(v.display_name)}</span>
+                  <span>•</span>
+                  <span>${formatNumber(v.views)} ${t('home_views')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="video-actions">
+            <div class="video-action ${v.is_liked ? 'liked' : ''}" data-video-id="${v.id}" onclick="likeVideoFromBtn(this)">
+              <span>${v.is_liked ? '❤️' : '🤍'}</span>
+              <span class="like-count">${formatNumber(v.likes)}</span>
+            </div>
+            <div class="video-action">
+              <span>💬</span>
+              <span>${t('home_comment')}</span>
+            </div>
+            <div class="video-action" data-video-id="${v.id}" data-title="${escapeHtml(v.title || '')}" onclick="shareVideoFromBtn(this)">
+              <span>↗️</span>
+              <span>${t('home_share')}</span>
+            </div>
+            <div class="video-action">
+              <span>🔖</span>
+              <span>${t('home_save')}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      feed.innerHTML = html;
+      initLazyLoading();
+    }
+
+    function viewChannel(channelId) {
+      window.location.href = `/channel.html?id=${channelId}`;
+    }
+
+    // Infinite scroll
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
+        page++;
+        loadVideos(true);
+      }
+    });
+
+    // Initialize
+    loadStories();
+    loadVideos();
+    updateNotifBadge();
+  </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - الإشعارات</title>
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo" data-i18n="settings_notifications">الإشعارات</div>
+    <span class="header-icon" onclick="markAllRead()">✓✓</span>
+  </header>
+
+  <div class="notifications-list" id="notifications"></div>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+    renderBottomNav('home');
+
+    let page = 1;
+    const limit = 20;
+
+    async function loadNotifications() {
+      const container = document.getElementById('notifications');
+
+      if (page === 1) {
+        showSkeleton(container, 'list', 5);
+      }
+
+      const result = await api(`/notifications?page=${page}&limit=${limit}`);
+
+      if (!result?.notifications?.length) {
+        if (page === 1) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🔔</div>
+              <h3 class="empty-title">لا توجد إشعارات</h3>
+              <p class="empty-text">ستظهر الإشعارات هنا عند وصولها</p>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      if (page === 1) {
+        container.innerHTML = '';
+      }
+
+      const html = result.notifications.map(n => {
+        let icon = '🔔';
+        let text = n.content;
+
+        if (n.type === 'follow') {
+          icon = '👤';
+          text = `<strong>${n.from_name}</strong> بدأ بمتابعتك`;
+        } else if (n.type === 'like') {
+          icon = '❤️';
+          text = `<strong>${n.from_name}</strong> أعجب بفيديوهاتك`;
+        } else if (n.type === 'reply') {
+          icon = '💬';
+          text = `<strong>${n.from_name}</strong> رد على رسالتك`;
+        } else if (n.type === 'mention') {
+          icon = '@';
+          text = `<strong>${n.from_name}</strong> أشار إليك`;
+        }
+
+        return `
+          <div class="notification-item ${n.is_read ? '' : 'unread'}" onclick="handleNotification(${n.id}, '${n.type}', ${n.from_user}, ${n.reference_id || 'null'})">
+            <div class="notification-avatar">${n.from_emoji || icon}</div>
+            <div class="notification-content">
+              <div class="notification-text">${text}</div>
+              <div class="notification-time">${formatTime(n.created_at)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML += html;
+    }
+
+    async function markAllRead() {
+      await api('/notifications/read', { method: 'POST' });
+      document.querySelectorAll('.notification-item.unread').forEach(el => {
+        el.classList.remove('unread');
+      });
+      showToast('تم تحديد الكل كمقروء');
+    }
+
+    function handleNotification(id, type, fromUser, referenceId) {
+      if (type === 'follow' && fromUser) {
+        window.location.href = `/profile.html?id=${fromUser}`;
+      } else if (type === 'like' && referenceId) {
+        window.location.href = `/profile.html`;
+      } else if (fromUser) {
+        window.location.href = `/profile.html?id=${fromUser}`;
+      }
+    }
+
+    // Infinite scroll
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+        page++;
+        loadNotifications();
+      }
+    });
+
+    // WebSocket for real-time notifications
+    connectWebSocket((data) => {
+      if (data.type === 'notification') {
+        page = 1;
+        loadNotifications();
+      }
+    });
+
+    loadNotifications();
+  </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(pm2 start:*)",
+      "Bash(pm2 save:*)",
+      "Bash(pm2 startup:*)",
+      "Bash(pm2 logs:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs:*)",
+      "Bash(curl:*)",
+      "Bash(pm2 restart:*)",
+      "Bash(fuser:*)",
+      "Bash(kill:*)",
+      "Bash(pm2 kill:*)",
+      "Bash(systemctl:*)",
+      "Bash(pm2 status:*)",
+      "Bash(sqlite3:*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NiwidXNlcm5hbWUiOiJ0ZXN0IiwiaWF0IjoxNzcyOTQ5Njg0LCJleHAiOjE3NzU1NDE2ODR9.XsPEuVsm8HHekfbVNlEFQNtSYky3RmmNkPu6CUYt21M\")",
+      "Bash(wc -l:*)",
+      "Bash(node -e:*)",
+      "Bash(pm2 flush:*)",
+      "Bash(ls:*)",
+      "Bash(sudo chpasswd:*)",
+      "Bash(sudo usermod:*)",
+      "Bash(sudo mkdir:*)",
+      "Bash(sudo chown:*)",
+      "Bash(sudo cp:*)",
+      "Bash(npm run build:*)",
+      "Bash(grep:*)",
+      "Bash(pm2 delete:*)",
+      "Bash(PORT=3001 pm2 start:*)",
+      "Bash(pkill:*)",
+      "Bash(PORT=3002 pm2 start:*)",
+      "Bash(pm2 list:*)",
+      "Bash(pm2 stop sirr-nextjs)"
+    ]
+  }
+}

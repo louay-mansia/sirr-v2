@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sirr">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+  <title>Sirr - الرسائل</title>
+  <script>
+    (function() {
+      const lang = localStorage.getItem('language') || 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="messages-header">
+    <h1 class="messages-title" data-i18n="messages_title">المحادثات</h1>
+    <div style="display: flex; gap: 8px;">
+      <button class="new-chat-btn" onclick="showCreateChannel()" title="إنشاء قناة">📢</button>
+      <button class="new-chat-btn" onclick="showNewChat()">+</button>
+    </div>
+  </div>
+
+  <div class="message-filters">
+    <div class="message-filter active" data-filter="all" data-i18n="explore_all">الكل</div>
+    <div class="message-filter" data-filter="private" data-i18n="messages_private">خاص</div>
+    <div class="message-filter" data-filter="group" data-i18n="messages_groups">مجموعات</div>
+    <div class="message-filter" data-filter="channel" data-i18n="home_channels">قنوات</div>
+    <div class="message-filter" data-filter="archived" data-i18n="messages_archive">الأرشيف</div>
+  </div>
+
+  <div class="conversations-list" id="conversations"></div>
+
+  <script src="/app.js"></script>
+  <script>
+    checkAuth();
+    renderBottomNav('messages');
+
+    let currentFilter = 'all';
+    let rooms = [];
+    let channels = [];
+
+    async function loadConversations() {
+      const container = document.getElementById('conversations');
+      showSkeleton(container, 'list', 5);
+
+      const isArchived = currentFilter === 'archived';
+
+      // Load rooms and channels
+      const [roomsData, channelsData] = await Promise.all([
+        api(`/rooms${isArchived ? '?archived=true' : ''}`),
+        api('/channels/my')
+      ]);
+
+      rooms = roomsData || [];
+      channels = isArchived ? [] : (channelsData || []);
+
+      renderConversations();
+    }
+
+    function renderConversations() {
+      const container = document.getElementById('conversations');
+
+      let items = [];
+
+      // Add rooms
+      rooms.forEach(r => {
+        items.push({
+          ...r,
+          itemType: r.type,
+          link: `/chat.html?room=${r.id}&name=${encodeURIComponent(r.name || 'محادثة')}&emoji=${encodeURIComponent(r.avatar_emoji || '💬')}`
+        });
+      });
+
+      // Add channels
+      channels.forEach(c => {
+        items.push({
+          id: c.id,
+          name: c.name,
+          avatar_emoji: c.avatar_emoji,
+          last_message: c.description,
+          last_message_time: c.created_at,
+          unread_count: 0,
+          is_muted: false,
+          itemType: 'channel',
+          link: `/channel.html?id=${c.id}`
+        });
+      });
+
+      // Filter
+      if (currentFilter !== 'all') {
+        items = items.filter(i => i.itemType === currentFilter);
+      }
+
+      // Sort: pinned first, then by last message time (newest first)
+      items.sort((a, b) => {
+        // المثبتة أولاً
+        if (a.is_pinned && !b.is_pinned) return -1;
+        if (!a.is_pinned && b.is_pinned) return 1;
+        // ثم حسب آخر رسالة (الأحدث أولاً)
+        return new Date(b.last_message_time || 0) - new Date(a.last_message_time || 0);
+      });
+
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">💬</div>
+            <h3 class="empty-title">${t('messages_empty')}</h3>
+            <p class="empty-text">${t('messages_start')}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(c => {
+        const isOnline = c.other_user?.last_seen && (Date.now() - new Date(c.other_user.last_seen).getTime() < 5 * 60 * 1000);
+        const avatarContent = c.profile_image ?
+          `<img src="${c.profile_image}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` :
+          (c.avatar_emoji || '💬');
+        return `
+        <a href="${c.link}" class="conversation-item ${c.is_pinned ? 'pinned' : ''}">
+          <div class="conversation-avatar ${isOnline ? 'online' : ''}">${avatarContent}</div>
+          <div class="conversation-info">
+            <div class="conversation-name">
+              ${c.is_pinned ? '<span class="pin-icon">📌</span>' : ''}
+              ${c.name || 'محادثة'}
+              ${c.is_muted ? '<span class="muted-icon">🔇</span>' : ''}
+            </div>
+            <div class="conversation-last">
+              ${c.unread_count === 0 && c.last_message ? '✓✓ ' : ''}${c.last_message || t('messages_no_messages')}
+            </div>
+          </div>
+          <div class="conversation-meta">
+            <span class="conversation-time">${formatTime(c.last_message_time)}</span>
+            ${c.unread_count > 0 ? `<span class="conversation-badge">${c.unread_count}</span>` : ''}
+          </div>
+        </a>
+      `}).join('');
+    }
+
+    async function showNewChat() {
+      const users = await api('/users/search?q=');
+
+      const demoUsers = users?.length ? users : [
+        { id: 1, display_name: 'أحمد محمد', username: 'ahmad', avatar_emoji: '👨' },
+        { id: 2, display_name: 'سارة علي', username: 'sara', avatar_emoji: '👩' },
+        { id: 3, display_name: 'عمر خالد', username: 'omar', avatar_emoji: '🧔' },
+        { id: 4, display_name: 'فاطمة حسن', username: 'fatima', avatar_emoji: '👧' }
+      ];
+
+      showModal(t('messages_new_chat'), `
+        <input type="text" class="input" placeholder="${t('search')}..." oninput="searchUsers(this.value)" style="margin-bottom: 16px;">
+        <div class="users-list" id="usersList">
+          ${demoUsers.map(u => `
+            <div class="user-item" data-user-id="${u.id}" data-name="${escapeHtml(u.display_name)}" data-emoji="${u.avatar_emoji}" onclick="startChatFromElement(this)">
+              <div class="user-avatar">${u.avatar_emoji}</div>
+              <div class="user-info">
+                <h4>${escapeHtml(u.display_name)}</h4>
+                <p>@${escapeHtml(u.username)}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    async function searchUsers(query) {
+      if (query.length < 1) return;
+
+      const users = await api(`/users/search?q=${encodeURIComponent(query)}`);
+      const list = document.getElementById('usersList');
+
+      if (!users?.length) {
+        list.innerHTML = '<p style="text-align: center; color: var(--gray);">لا توجد نتائج</p>';
+        return;
+      }
+
+      list.innerHTML = users.map(u => `
+        <div class="user-item" data-user-id="${u.id}" data-name="${escapeHtml(u.display_name)}" data-emoji="${u.avatar_emoji}" onclick="startChatFromElement(this)">
+          <div class="user-avatar">${u.avatar_emoji}</div>
+          <div class="user-info">
+            <h4>${escapeHtml(u.display_name)}</h4>
+            <p>@${escapeHtml(u.username)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function startChatFromElement(el) {
+      const userId = parseInt(el.dataset.userId);
+      const name = el.dataset.name;
+      const emoji = el.dataset.emoji;
+      startChat(userId, name, emoji);
+    }
+
+    async function startChat(userId, name, emoji) {
+      const result = await api('/rooms', {
+        method: 'POST',
+        body: JSON.stringify({ type: 'private', user_id: userId })
+      });
+
+      if (result?.error) {
+        showToast(result.error);
+        return;
+      }
+
+      if (result?.id) {
+        window.location.href = `/chat.html?room=${result.id}&name=${encodeURIComponent(name)}&emoji=${encodeURIComponent(emoji)}`;
+      }
+    }
+
+    function showCreateChannel() {
+      showModal('إنشاء قناة جديدة', `
+        <div class="input-group">
+          <label>اسم القناة</label>
+          <input type="text" class="input" id="channelName" placeholder="اسم القناة">
+        </div>
+        <div class="input-group">
+          <label>الوصف</label>
+          <input type="text" class="input" id="channelDesc" placeholder="وصف مختصر للقناة">
+        </div>
+        <div class="input-group">
+          <label>الأيقونة</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" class="input" id="channelEmoji" value="📢" style="width: 80px; text-align: center; font-size: 24px;">
+            <button class="btn btn-secondary" onclick="showEmojiPicker(e => document.getElementById('channelEmoji').value = e)">اختر</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="createChannel()">إنشاء القناة</button>
+      `);
+    }
+
+    async function createChannel() {
+      const name = document.getElementById('channelName').value;
+      const description = document.getElementById('channelDesc').value;
+      const avatar_emoji = document.getElementById('channelEmoji').value;
+
+      if (!name) {
+        showToast('أدخل اسم القناة');
+        return;
+      }
+
+      const result = await api('/channels', {
+        method: 'POST',
+        body: JSON.stringify({ name, description, avatar_emoji })
+      });
+
+      if (result?.id) {
+        hideModal();
+        showToast('تم إنشاء القناة');
+        window.location.href = `/channel.html?id=${result.id}`;
+      }
+    }
+
+    // Filter switching
+    document.querySelectorAll('.message-filter').forEach(filter => {
+      filter.addEventListener('click', () => {
+        document.querySelectorAll('.message-filter').forEach(f => f.classList.remove('active'));
+        filter.classList.add('active');
+        const newFilter = filter.dataset.filter;
+        const needsReload = (currentFilter === 'archived') !== (newFilter === 'archived');
+        currentFilter = newFilter;
+        if (needsReload) {
+          loadConversations();
+        } else {
+          renderConversations();
+        }
+      });
+    });
+
+    loadConversations();
+
+    // WebSocket للتحديث الفوري عند وصول رسائل جديدة
+    connectWebSocket((data) => {
+      if (data.type === 'new_message' || data.type === 'notification') {
+        loadConversations();
+      }
+    });
+  </script>
+</body>
+</html>
